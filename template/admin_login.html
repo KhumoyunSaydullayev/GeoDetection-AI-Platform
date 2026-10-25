@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Admin kirish — GeoDetection{% endblock %}
+
+{% block extra_style %}
+<style>
+    .admin-login-wrapper {
+        max-width: 420px; margin: 3rem auto; padding: 0 1rem;
+    }
+    .admin-login-card {
+        background: var(--bg-card);
+        border: 1px solid rgba(245,158,11,0.2);
+        border-radius: 20px;
+        padding: 2.5rem;
+        position: relative;
+        overflow: hidden;
+        box-shadow: 0 0 60px rgba(245,158,11,0.06), 0 20px 60px rgba(0,0,0,0.4);
+    }
+    .admin-login-card::before {
+        content: '';
+        position: absolute;
+        top: 0; left: 0; right: 0;
+        height: 4px;
+        background: linear-gradient(90deg, #f59e0b, #d97706, #b45309, #d97706, #f59e0b);
+        background-size: 200% 100%;
+        animation: goldShimmer 3s ease-in-out infinite;
+    }
+    @keyframes goldShimmer {
+        0%,100% { background-position: 0% 50%; }
+        50% { background-position: 100% 50%; }
+    }
+
+    .admin-shield {
+        width: 80px; height: 80px; margin: 0 auto 1.5rem;
+        background: linear-gradient(135deg, rgba(245,158,11,0.15), rgba(217,119,6,0.08));
+        border: 2px solid rgba(245,158,11,0.3);
+        border-radius: 50%;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 2rem; color: var(--gold);
+        box-shadow: 0 0 30px rgba(245,158,11,0.15);
+        animation: shieldPulse 3s ease-in-out infinite;
+    }
+    @keyframes shieldPulse {
+        0%,100% { box-shadow: 0 0 20px rgba(245,158,11,0.1); }
+        50% { box-shadow: 0 0 40px rgba(245,158,11,0.25); }
+    }
+
+    .admin-login-card h1 {
+        font-size: 1.5rem; font-weight: 800;
+        text-align: center; margin-bottom: 0.3rem;
+        background: linear-gradient(135deg, #fbbf24, #f59e0b, #d97706);
+        -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .admin-login-card .subtitle {
+        text-align: center; color: var(--text-muted);
+        font-size: 0.85rem; margin-bottom: 1.8rem;
+    }
+
+    .admin-login-card label {
+        color: var(--text-dim); font-size: 0.85rem;
+        display: block; margin-bottom: 0.3rem; font-weight: 500;
+    }
+    .admin-input-group {
+        position: relative; margin-bottom: 1rem;
+    }
+    .admin-input-group i {
+        position: absolute; left: 1rem; top: 50%;
+        transform: translateY(-50%); color: var(--text-muted);
+        font-size: 0.85rem; transition: color 0.2s;
+    }
+    .admin-input-group input {
+        width: 100%;
+        background: rgba(255,255,255,0.03);
+        border: 1px solid var(--border);
+        color: var(--text);
+        padding: 0.8rem 1rem 0.8rem 2.8rem;
+        border-radius: 12px;
+        font-family: inherit; font-size: 0.92rem;
+        transition: all 0.25s;
+    }
+    .admin-input-group input:focus {
+        border-color: var(--gold);
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(245,158,11,0.12);
+    }
+    .admin-input-group input:focus + i,
+    .admin-input-group:focus-within i {
+        color: var(--gold);
+    }
+
+    .admin-btn {
+        width: 100%; padding: 0.9rem;
+        border: none; border-radius: 12px;
+        background: linear-gradient(135deg, #f59e0b, #d97706);
+        color: #fff; font-weight: 700; font-size: 1rem;
+        cursor: pointer; transition: all 0.3s;
+        font-family: inherit; margin-top: 0.5rem;
+        display: flex; align-items: center; justify-content: center; gap: 0.5rem;
+    }
+    .admin-btn:hover {
+        box-shadow: 0 0 30px rgba(245,158,11,0.4);
+        transform: translateY(-2px);
+    }
+    .admin-btn:active { transform: translateY(0); }
+
+    .admin-error {
+        background: rgba(239,68,68,0.1);
+        border: 1px solid rgba(239,68,68,0.3);
+        color: var(--red); border-radius: 10px;
+        padding: 0.7rem 1rem; margin-bottom: 1.2rem;
+        font-size: 0.85rem;
+        display: flex; align-items: center; gap: 0.5rem;
+    }
+
+    .admin-login-footer {
+        text-align: center; margin-top: 1.5rem;
+        padding-top: 1.2rem;
+        border-top: 1px solid var(--border);
+    }
+    .admin-login-footer a {
+        color: var(--accent); text-decoration: none;
+        font-size: 0.88rem;
+    }
+    .admin-login-footer a:hover { text-decoration: underline; }
+
+    .admin-security-note {
+        display: flex; align-items: center; gap: 0.5rem;
+        color: var(--text-muted); font-size: 0.75rem;
+        margin-top: 1.2rem; justify-content: center;
+    }
+    .admin-security-note i { color: var(--green); font-size: 0.7rem; }
+
+    @media(max-width:480px) {
+        .admin-login-card { padding: 1.8rem 1.5rem; }
+        .admin-login-card h1 { font-size: 1.3rem; }
+        .admin-shield { width: 64px; height: 64px; font-size: 1.6rem; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="admin-login-wrapper">
+    <div class="admin-login-card">
+        <div class="admin-shield">
+            <i class="fas fa-shield-alt"></i>
+        </div>
+        <h1>Admin Panel</h1>
+        <p class="subtitle">Boshqaruv paneliga kirish</p>
+
+        {% if error %}
+        <div class="admin-error">
+            <i class="fas fa-exclamation-circle"></i> {{ error }}
+        </div>
+        {% endif %}
+
+        <form method="post">
+            {% csrf_token %}
+
+            <label for="username">Username yoki Email</label>
+            <div class="admin-input-group">
+                <input type="text" name="username" id="username"
+                       placeholder="admin username yoki email"
+                       value="{{ username|default:'' }}" autofocus>
+                <i class="fas fa-user"></i>
+            </div>
+
+            <label for="password">Parol</label>
+            <div class="admin-input-group">
+                <input type="password" name="password" id="password"
+                       placeholder="••••••••">
+                <i class="fas fa-lock"></i>
+            </div>
+
+            <button type="submit" class="admin-btn">
+                <i class="fas fa-sign-in-alt"></i> Kirish
+            </button>
+        </form>
+
+        <div class="admin-security-note">
+            <i class="fas fa-lock"></i>
+            Faqat superuser va staff foydalanuvchilar uchun
+        </div>
+
+        <div class="admin-login-footer">
+            <a href="{% url 'account_login' %}"><i class="fas fa-arrow-left me-1"></i> Oddiy kirish sahifasiga qaytish</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

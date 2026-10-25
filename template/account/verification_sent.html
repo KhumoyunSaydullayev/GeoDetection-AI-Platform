@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Email tasdiqlash — GeoDetection{% endblock %}
+
+{% block content %}
+<div class="allauth-wrapper">
+    <div class="card-dark text-center">
+        <i class="fas fa-envelope" style="font-size:2.5rem;color:var(--accent);margin-bottom:1rem;"></i>
+        <h1>Emailni tekshiring</h1>
+        <p style="color:var(--text-dim);">
+            Ro'yxatdan o'tish uchun emailingizga tasdiqlash havolasi yuborildi. 
+            Iltimos, pochta qutingizni tekshiring va havolani bosing.
+        </p>
+        <div class="highlight-box" style="text-align:left;margin-top:1.5rem;">
+            <p style="margin:0;font-size:0.88rem;color:var(--text-dim);">
+                <i class="fas fa-info-circle me-1" style="color:var(--accent);"></i>
+                Xat kelmadimi? Spam papkasini tekshiring yoki biroz kutib qayta urinib ko'ring.
+            </p>
+        </div>
+        <a href="{% url 'account_login' %}" class="btn-sm-glow" style="margin-top:1.5rem;">
+            <i class="fas fa-sign-in-alt"></i> Kirish sahifasiga
+        </a>
+    </div>
+</div>
+{% endblock %}

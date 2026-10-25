@@ -1,0 +1,410 @@
+{% extends "base.html" %}
+{% block title %}Tahlil — GeoDetection{% endblock %}
+
+{% block extra_style %}
+<style>
+    .upload-zone{background:var(--bg-card);border:2px dashed var(--border);border-radius:var(--radius-lg);padding:2.5rem;text-align:center;cursor:pointer;transition:all .3s;}
+    .upload-zone:hover{border-color:var(--accent);background:rgba(6,182,212,0.03);}
+    .upload-zone.has-file{border-color:var(--green);background:rgba(16,185,129,0.05);}
+    .upload-zone input[type="file"]{display:none;}
+    .upload-icon{font-size:2.5rem;color:var(--text-muted);margin-bottom:1rem;}
+    .upload-zone.has-file .upload-icon{color:var(--green);}
+    .result-img{width:100%;border-radius:var(--radius);cursor:pointer;transition:all .3s;border:1px solid var(--border);}
+    .result-img:hover{border-color:var(--accent);box-shadow:0 0 20px var(--accent-glow);transform:scale(1.02);}
+    .img-label{font-size:0.85rem;color:var(--text-muted);text-align:center;margin-top:0.5rem;}
+    .img-modal-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.92);z-index:9999;display:none;align-items:center;justify-content:center;padding:2rem;}
+    .img-modal-overlay.show{display:flex;}
+    .img-modal-overlay img{max-width:95%;max-height:90vh;border-radius:8px;box-shadow:0 0 40px rgba(6,182,212,0.2);}
+    .img-modal-close{position:fixed;top:1.5rem;right:2rem;font-size:2rem;color:#fff;cursor:pointer;z-index:10000;background:none;border:none;}
+    .img-modal-title{position:fixed;bottom:1.5rem;left:50%;transform:translateX(-50%);color:var(--text-dim);font-size:0.9rem;z-index:10000;background:rgba(0,0,0,0.7);padding:0.4rem 1rem;border-radius:6px;}
+    .loading-overlay{display:none;text-align:center;padding:3rem;background:var(--bg-card);border-radius:var(--radius-lg);border:1px solid var(--border);}
+    .spinner-ring{width:60px;height:60px;border:4px solid var(--border);border-top:4px solid var(--accent);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 1rem;}
+    @keyframes spin{100%{transform:rotate(360deg);}}
+    .ct-bar{display:flex;align-items:center;margin-bottom:0.6rem;gap:0.8rem;}
+    .ct-color{width:14px;height:14px;border-radius:3px;flex-shrink:0;}
+    .ct-name{flex:1;font-size:0.9rem;color:var(--text-dim);}
+    .ct-pct{font-family:'JetBrains Mono',monospace;font-weight:600;font-size:0.9rem;}
+    .result-section{margin-bottom:2rem;}
+    .result-section-title{font-size:1.2rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:0.5rem;}
+
+    /* Limit banner */
+    .limit-banner {
+        background: linear-gradient(135deg, rgba(245,158,11,0.08), rgba(139,92,246,0.08));
+        border: 1px solid rgba(245,158,11,0.3);
+        border-radius: var(--radius-lg); padding: 2.5rem; text-align: center;
+    }
+    .limit-banner i.crown { font-size: 3rem; color: var(--gold); margin-bottom: 1rem; display: block; }
+
+    /* Usage pill */
+    .usage-pill {
+        display: inline-flex; align-items: center; gap: 0.4rem;
+        background: rgba(6,182,212,0.08); border: 1px solid rgba(6,182,212,0.2);
+        border-radius: 20px; padding: 0.25rem 0.9rem;
+        font-size: 0.8rem; font-weight: 600; color: var(--accent);
+        margin-bottom: 1rem;
+    }
+    .usage-pill.premium { background: rgba(245,158,11,0.08); border-color: rgba(245,158,11,0.25); color: var(--gold); }
+</style>
+{% endblock %}
+
+{% block content %}
+{% load static %}
+
+<section class="mb-4">
+    <span class="badge-accent mb-3 d-inline-block"><i class="fas fa-chart-bar me-1"></i> Change Detection</span>
+    <h1 class="section-title">Tasvirlarni tahlil qilish</h1>
+    <p class="section-sub">Ikki davrdagi Sentinel-2 tasvirlarini yuklang — model segmentatsiya, o'zgarish xaritasi va to'liq statistikani chiqaradi</p>
+</section>
+
+{% if error %}
+<div style="background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);color:var(--red);border-radius:var(--radius);padding:1rem 1.5rem;margin-bottom:1.5rem;">
+    <i class="fas fa-exclamation-triangle me-2"></i> {{ error }}
+</div>
+{% endif %}
+
+<!-- ========== LIMIT REACHED BLOCK ========== -->
+{% if limit_reached %}
+<div class="limit-banner">
+    <i class="fas fa-crown crown"></i>
+    <h3 style="font-weight:800;margin-bottom:0.5rem;">Kunlik limit tugadi</h3>
+    <p style="color:var(--text-dim);max-width:500px;margin:0 auto 1.5rem;">
+        {{ limit_message }}<br>
+        Premium obuna bilan cheksiz tahlil o'tkazing.
+    </p>
+    <a href="{% url 'profile' %}#pricing" class="btn-glow" style="padding:0.85rem 2rem;">
+        <i class="fas fa-crown"></i> Premium ga o'tish
+    </a>
+</div>
+{% endif %}
+
+<!-- ========== UPLOAD FORM ========== -->
+{% if not results and not limit_reached %}
+
+<!-- Usage indicator -->
+<div class="text-center">
+    {% if is_premium %}
+    <span class="usage-pill premium"><i class="fas fa-crown"></i> Premium — cheksiz tahlil</span>
+    {% else %}
+    <span class="usage-pill"><i class="fas fa-chart-bar"></i> Bugun: {{ analyses_used }} / {{ analyses_limit }} tahlil ishlatilgan</span>
+    {% endif %}
+</div>
+
+<form id="analysis-form" method="post" enctype="multipart/form-data" action="{% url 'analysis' %}">
+    {% csrf_token %}
+    
+    <div class="highlight-box mb-4">
+        <p class="mb-1"><i class="fas fa-info-circle me-2" style="color:var(--accent);"></i><strong>Format:</strong> GeoTIFF (.tif) — Sentinel-2, 6 kanal (B2, B3, B4, B8, B11, B12)</p>
+        <p class="mb-0"><i class="fas fa-check-circle me-2" style="color:var(--green);"></i><strong>Tavsiya:</strong> Bir xil hudud, bir xil mavsumda olingan tasvirlar</p>
+    </div>
+    
+    <div class="row g-4 mb-4">
+        <div class="col-md-6">
+            <div class="upload-zone" id="zone1" onclick="document.getElementById('file1').click()">
+                <div class="upload-icon"><i class="fas fa-cloud-upload-alt"></i></div>
+                <h5 style="font-weight:600;">Birinchi davr (2020)</h5>
+                <p style="color:var(--text-muted);font-size:0.9rem;">GeoTIFF faylni tanlang</p>
+                <p id="fname1" style="color:var(--green);font-size:0.85rem;display:none;margin-top:0.5rem;"></p>
+                <input type="file" id="file1" name="first_period_file" accept=".tif,.tiff">
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="upload-zone" id="zone2" onclick="document.getElementById('file2').click()">
+                <div class="upload-icon"><i class="fas fa-cloud-upload-alt"></i></div>
+                <h5 style="font-weight:600;">Ikkinchi davr (2024)</h5>
+                <p style="color:var(--text-muted);font-size:0.9rem;">GeoTIFF faylni tanlang</p>
+                <p id="fname2" style="color:var(--green);font-size:0.85rem;display:none;margin-top:0.5rem;"></p>
+                <input type="file" id="file2" name="second_period_file" accept=".tif,.tiff">
+            </div>
+        </div>
+    </div>
+    
+    <div class="text-center">
+        <button type="submit" id="submit-btn" class="btn-glow" disabled style="padding:1rem 2.5rem;font-size:1.1rem;">
+            <i class="fas fa-brain me-2"></i> Tahlilni boshlash
+        </button>
+    </div>
+</form>
+
+<div class="loading-overlay" id="loading">
+    <div class="spinner-ring"></div>
+    <h5 style="font-weight:600;">Tasvirlar tahlil qilinmoqda...</h5>
+    <p style="color:var(--text-muted);font-size:0.9rem;">Model inference bajarilmoqda. Bu 30–120 soniya davom etishi mumkin.</p>
+    <div class="progress mt-3" style="height:4px;background:var(--border);border-radius:4px;">
+        <div class="progress-bar progress-bar-striped progress-bar-animated" style="width:100%;background:var(--accent);"></div>
+    </div>
+</div>
+{% endif %}
+
+<!-- ========== RESULTS ========== -->
+{% if results %}
+
+<!-- Top bar: download + new -->
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <div class="d-flex gap-2 flex-wrap">
+        <a href="{{ results.zip_url }}" class="btn-glow" download>
+            <i class="fas fa-download"></i> Barchasini yuklab olish (ZIP)
+        </a>
+        <a href="{% url 'analysis' %}" class="btn-outline-glow">
+            <i class="fas fa-sync-alt"></i> Yangi tahlil
+        </a>
+    </div>
+    <span class="badge-accent"><i class="fas fa-check-circle me-1"></i> Tahlil yakunlandi</span>
+</div>
+
+<!-- XULOSA -->
+<div class="card-dark mb-4" style="border-left:3px solid var(--accent);">
+    <h5 style="font-weight:700;"><i class="fas fa-file-alt me-2" style="color:var(--accent);"></i>Xulosa</h5>
+    <p style="color:var(--text-dim);font-size:1.05rem;margin-bottom:0;">{{ results.conclusion }}</p>
+</div>
+
+<!-- STATISTIKA -->
+<div class="result-section">
+    <div class="result-section-title"><i class="fas fa-table" style="color:var(--accent);"></i> Segmentatsiya statistikasi</div>
+    <div class="row g-3">
+        <div class="col-md-4">
+            <div class="stat-item" style="border-top:3px solid var(--accent);">
+                <div style="font-size:0.8rem;color:var(--text-muted);margin-bottom:0.5rem;">2020 yil</div>
+                <p class="mb-1" style="font-size:0.9rem;"><span style="color:var(--green);">&#9679;</span> Vegetatsiya: <span class="mono">{{ results.stats.veg_2020_pct|floatformat:1 }}%</span></p>
+                <p class="mb-1" style="font-size:0.9rem;"><span style="color:var(--red);">&#9679;</span> Urban: <span class="mono">{{ results.stats.urban_2020_pct|floatformat:1 }}%</span></p>
+                <p class="mb-0" style="font-size:0.9rem;"><span style="color:var(--text-muted);">&#9679;</span> Background: <span class="mono">{{ results.stats.bg_2020_pct|floatformat:1 }}%</span></p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-item" style="border-top:3px solid var(--accent2);">
+                <div style="font-size:0.8rem;color:var(--text-muted);margin-bottom:0.5rem;">2024 yil</div>
+                <p class="mb-1" style="font-size:0.9rem;"><span style="color:var(--green);">&#9679;</span> Vegetatsiya: <span class="mono">{{ results.stats.veg_2024_pct|floatformat:1 }}%</span></p>
+                <p class="mb-1" style="font-size:0.9rem;"><span style="color:var(--red);">&#9679;</span> Urban: <span class="mono">{{ results.stats.urban_2024_pct|floatformat:1 }}%</span></p>
+                <p class="mb-0" style="font-size:0.9rem;"><span style="color:var(--text-muted);">&#9679;</span> Background: <span class="mono">{{ results.stats.bg_2024_pct|floatformat:1 }}%</span></p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-item" style="border-top:3px solid var(--yellow);">
+                <div style="font-size:0.8rem;color:var(--text-muted);margin-bottom:0.5rem;">O'zgarish</div>
+                <p class="mb-1" style="font-size:0.9rem;">Umumiy o'zgarish: <span class="mono" style="color:var(--yellow);">{{ results.stats.change_pct|floatformat:2 }}%</span></p>
+                <p class="mb-1" style="font-size:0.9rem;">Veg delta: <span class="mono">{{ results.stats.veg_delta_pct|floatformat:1 }}%</span></p>
+                <p class="mb-0" style="font-size:0.9rem;">Urban delta: <span class="mono">{{ results.stats.urban_delta_pct|floatformat:1 }}%</span></p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- O'ZGARISH TURLARI -->
+{% if results.change_types %}
+<div class="result-section">
+    <div class="result-section-title"><i class="fas fa-exchange-alt" style="color:var(--accent2);"></i> O'zgarish turlari</div>
+    <div class="card-dark">
+        {% for ct in results.change_types %}
+        <div class="ct-bar">
+            <div class="ct-color" style="background:{{ ct.color }};"></div>
+            <div class="ct-name">{{ ct.name }}</div>
+            <div class="ct-pct" style="color:var(--accent);">{{ ct.pct }}%</div>
+            <div style="flex:2;height:6px;background:var(--border);border-radius:3px;overflow:hidden;">
+                <div style="width:{{ ct.pct }}%;min-width:2px;max-width:100%;height:100%;background:{{ ct.color }};border-radius:3px;"></div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<!-- 1. Asl RGB tasvirlar -->
+<div class="result-section">
+    <div class="result-section-title"><i class="fas fa-image" style="color:var(--accent);"></i> Asl RGB tasvirlar</div>
+    <div class="row g-3">
+        <div class="col-md-6">
+            <img src="data:image/png;base64,{{ results.images.rgb_2020 }}" class="result-img" onclick="openModal(this, '2020 — Asl RGB tasvir')" alt="RGB 2020">
+            <div class="img-label">2020 yil — RGB</div>
+        </div>
+        <div class="col-md-6">
+            <img src="data:image/png;base64,{{ results.images.rgb_2024 }}" class="result-img" onclick="openModal(this, '2024 — Asl RGB tasvir')" alt="RGB 2024">
+            <div class="img-label">2024 yil — RGB</div>
+        </div>
+    </div>
+</div>
+
+<!-- 2. Segmentatsiya -->
+<div class="result-section">
+    <div class="result-section-title"><i class="fas fa-puzzle-piece" style="color:var(--green);"></i> Segmentatsiya natijalari</div>
+    <div class="row g-3">
+        <div class="col-md-6">
+            <img src="data:image/png;base64,{{ results.images.seg_2020 }}" class="result-img" onclick="openModal(this, '2020 — Segmentatsiya')" alt="Seg 2020">
+            <div class="img-label">2020 yil — Segmentatsiya
+                <span style="margin-left:0.5rem;">
+                    <span style="color:#228B22;">&#9632;</span> Vegetatsiya
+                    <span style="color:#DC143C;">&#9632;</span> Urban
+                    <span style="color:#323232;">&#9632;</span> Background
+                </span>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <img src="data:image/png;base64,{{ results.images.seg_2024 }}" class="result-img" onclick="openModal(this, '2024 — Segmentatsiya')" alt="Seg 2024">
+            <div class="img-label">2024 yil — Segmentatsiya</div>
+        </div>
+    </div>
+</div>
+
+<!-- 3. Change Map va Change Types -->
+<div class="result-section">
+    <div class="result-section-title"><i class="fas fa-map-marked-alt" style="color:var(--red);"></i> O'zgarish xaritalari</div>
+    <div class="row g-3">
+        <div class="col-md-6">
+            <img src="data:image/png;base64,{{ results.images.change_map }}" class="result-img" onclick="openModal(this, 'Binary Change Map')" alt="Change Map">
+            <div class="img-label">Binary Change Map — <span style="color:#e74c3c;">&#9632;</span> O'zgargan <span style="color:#1a1a2e;">&#9632;</span> O'zgarmagan</div>
+        </div>
+        <div class="col-md-6">
+            <img src="data:image/png;base64,{{ results.images.change_types }}" class="result-img" onclick="openModal(this, 'O\'zgarish turlari xaritasi')" alt="Change Types">
+            <div class="img-label">O'zgarish turlari xaritasi (6 tur)</div>
+        </div>
+    </div>
+</div>
+
+<!-- 4. Overlay -->
+<div class="result-section">
+    <div class="result-section-title"><i class="fas fa-layer-group" style="color:var(--yellow);"></i> RGB + O'zgarish overlay</div>
+    <div class="row g-3">
+        <div class="col-md-6">
+            <img src="data:image/png;base64,{{ results.images.overlay_2020 }}" class="result-img" onclick="openModal(this, '2020 RGB + Change Overlay')" alt="Overlay 2020">
+            <div class="img-label">2020 yil — RGB + O'zgarish overlay</div>
+        </div>
+        <div class="col-md-6">
+            <img src="data:image/png;base64,{{ results.images.overlay_2024 }}" class="result-img" onclick="openModal(this, '2024 RGB + Change Overlay')" alt="Overlay 2024">
+            <div class="img-label">2024 yil — RGB + O'zgarish overlay</div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts -->
+<div class="result-section">
+    <div class="result-section-title"><i class="fas fa-chart-pie" style="color:var(--accent2);"></i> Vizual taqqoslash</div>
+    <div class="row g-3">
+        <div class="col-md-6">
+            <div class="card-dark">
+                <canvas id="segChart" height="260"></canvas>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card-dark">
+                <canvas id="changeChart" height="260"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Download reminder -->
+<div class="text-center mt-4 mb-2">
+    <a href="{{ results.zip_url }}" class="btn-glow btn-lg" download>
+        <i class="fas fa-file-archive me-2"></i> Barcha natijalarni ZIP sifatida yuklab olish
+    </a>
+    <p style="color:var(--text-muted);font-size:0.85rem;margin-top:0.8rem;">
+        ZIP tarkibida: 8 ta PNG, 4 ta GeoTIFF, full_results.png, overlay_comparison.png, statistics.json
+    </p>
+</div>
+
+<!-- Modal -->
+<div class="img-modal-overlay" id="imgModal" onclick="closeModal()">
+    <button class="img-modal-close" onclick="closeModal()">&times;</button>
+    <img id="modalImg" src="" alt="">
+    <div class="img-modal-title" id="modalTitle"></div>
+</div>
+
+{% endif %}
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+// File upload handlers
+document.getElementById('file1')?.addEventListener('change', function(){
+    if(this.files.length){
+        document.getElementById('zone1').classList.add('has-file');
+        document.getElementById('fname1').textContent = this.files[0].name;
+        document.getElementById('fname1').style.display = 'block';
+        checkReady();
+    }
+});
+document.getElementById('file2')?.addEventListener('change', function(){
+    if(this.files.length){
+        document.getElementById('zone2').classList.add('has-file');
+        document.getElementById('fname2').textContent = this.files[0].name;
+        document.getElementById('fname2').style.display = 'block';
+        checkReady();
+    }
+});
+function checkReady(){
+    var f1 = document.getElementById('file1');
+    var f2 = document.getElementById('file2');
+    if(f1 && f2 && f1.files.length && f2.files.length){
+        document.getElementById('submit-btn').disabled = false;
+    }
+}
+// Form submit -> show spinner
+document.getElementById('analysis-form')?.addEventListener('submit', function(){
+    document.getElementById('analysis-form').style.display = 'none';
+    document.getElementById('loading').style.display = 'block';
+});
+
+// Modal
+function openModal(img, title){
+    document.getElementById('modalImg').src = img.src;
+    document.getElementById('modalTitle').textContent = title;
+    document.getElementById('imgModal').classList.add('show');
+    document.body.style.overflow = 'hidden';
+}
+function closeModal(){
+    document.getElementById('imgModal').classList.remove('show');
+    document.body.style.overflow = '';
+}
+document.addEventListener('keydown', function(e){ if(e.key==='Escape') closeModal(); });
+
+// Charts
+{% if results %}
+new Chart(document.getElementById('segChart'), {
+    type: 'bar',
+    data: {
+        labels: ['Background', 'Vegetatsiya', 'Urban'],
+        datasets: [{
+            label: '2020',
+            data: [{{ results.stats.bg_2020_pct|floatformat:1 }}, {{ results.stats.veg_2020_pct|floatformat:1 }}, {{ results.stats.urban_2020_pct|floatformat:1 }}],
+            backgroundColor: 'rgba(6,182,212,0.7)',
+            borderRadius: 4
+        },{
+            label: '2024',
+            data: [{{ results.stats.bg_2024_pct|floatformat:1 }}, {{ results.stats.veg_2024_pct|floatformat:1 }}, {{ results.stats.urban_2024_pct|floatformat:1 }}],
+            backgroundColor: 'rgba(139,92,246,0.7)',
+            borderRadius: 4
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            title: {display:true, text:'Segmentatsiya taqqoslash (%)', color:'#e2e8f0', font:{size:14, weight:'bold'}},
+            legend: {labels:{color:'#94a3b8'}}
+        },
+        scales: {
+            x: {ticks:{color:'#94a3b8'}, grid:{color:'#1e293b'}},
+            y: {ticks:{color:'#94a3b8'}, grid:{color:'#1e293b'}, beginAtZero:true}
+        }
+    }
+});
+
+var ctLabels = [{% for ct in results.change_types %}'{{ ct.name }}'{% if not forloop.last %},{% endif %}{% endfor %}];
+var ctData = [{% for ct in results.change_types %}{{ ct.pct }}{% if not forloop.last %},{% endif %}{% endfor %}];
+var ctColors = [{% for ct in results.change_types %}'{{ ct.color }}'{% if not forloop.last %},{% endif %}{% endfor %}];
+
+new Chart(document.getElementById('changeChart'), {
+    type: 'doughnut',
+    data: {
+        labels: ctLabels,
+        datasets: [{data: ctData, backgroundColor: ctColors, borderWidth: 0}]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            title: {display:true, text:"O'zgarish turlari taqsimoti", color:'#e2e8f0', font:{size:14, weight:'bold'}},
+            legend: {position:'bottom', labels:{color:'#94a3b8', font:{size:11}, padding:12}}
+        }
+    }
+});
+{% endif %}
+</script>
+{% endblock %}

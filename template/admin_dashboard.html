@@ -1,0 +1,365 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Admin Dashboard — GeoDetection{% endblock %}
+
+{% block extra_style %}
+<style>
+    /* ===== HEADER ===== */
+    .adm-header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;margin-bottom:1.5rem}
+    .adm-tag{display:inline-flex;align-items:center;gap:0.4rem;background:linear-gradient(135deg,rgba(245,158,11,0.12),rgba(217,119,6,0.06));color:var(--gold);font-size:0.7rem;font-weight:700;padding:0.2rem 0.65rem;border-radius:20px;border:1px solid rgba(245,158,11,0.2);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:0.4rem}
+    .adm-header h1{font-size:1.5rem;font-weight:800;margin:0 0 0.15rem}
+    .adm-header p{color:var(--text-muted);font-size:0.85rem;margin:0}
+    .adm-time{color:var(--text-muted);font-size:0.8rem;font-family:'JetBrains Mono',monospace}
+
+    /* ===== COMPACT STAT CARDS ===== */
+    .sc-row{display:grid;grid-template-columns:repeat(5,1fr);gap:0.7rem;margin-bottom:1.3rem}
+    .sc{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:0.85rem 1rem;position:relative;overflow:hidden;transition:all 0.25s;cursor:default}
+    .sc:hover{transform:translateY(-3px);box-shadow:0 8px 25px rgba(0,0,0,0.25)}
+    .sc::after{content:'';position:absolute;top:0;left:0;right:0;height:3px;border-radius:12px 12px 0 0}
+    .sc:nth-child(1)::after{background:linear-gradient(90deg,#06b6d4,#22d3ee)}
+    .sc:nth-child(2)::after{background:linear-gradient(90deg,#f59e0b,#fbbf24)}
+    .sc:nth-child(3)::after{background:linear-gradient(90deg,#10b981,#34d399)}
+    .sc:nth-child(4)::after{background:linear-gradient(90deg,#8b5cf6,#a78bfa)}
+    .sc:nth-child(5)::after{background:linear-gradient(90deg,#ef4444,#f87171)}
+    .sc:nth-child(1):hover{border-color:rgba(6,182,212,0.3)}
+    .sc:nth-child(2):hover{border-color:rgba(245,158,11,0.3)}
+    .sc:nth-child(3):hover{border-color:rgba(16,185,129,0.3)}
+    .sc:nth-child(4):hover{border-color:rgba(139,92,246,0.3)}
+    .sc:nth-child(5):hover{border-color:rgba(239,68,68,0.3)}
+    .sc-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:0.4rem}
+    .sc-ico{width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:0.8rem}
+    .sc-ico.c1{background:rgba(6,182,212,0.1);color:#06b6d4}
+    .sc-ico.c2{background:rgba(245,158,11,0.1);color:#f59e0b}
+    .sc-ico.c3{background:rgba(16,185,129,0.1);color:#10b981}
+    .sc-ico.c4{background:rgba(139,92,246,0.1);color:#8b5cf6}
+    .sc-ico.c5{background:rgba(239,68,68,0.1);color:#ef4444}
+    .sc-pill{font-size:0.6rem;font-weight:600;padding:0.12rem 0.4rem;border-radius:6px;font-family:'JetBrains Mono',monospace}
+    .sc-pill.up{background:rgba(16,185,129,0.1);color:#10b981}
+    .sc-pill.z{background:rgba(100,116,139,0.08);color:var(--text-muted)}
+    .sc-num{font-family:'JetBrains Mono',monospace;font-size:1.4rem;font-weight:800;line-height:1.1}
+    .sc-txt{color:var(--text-muted);font-size:0.72rem;margin-top:0.1rem}
+
+    /* ===== PANELS ===== */
+    .pn{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.2rem;overflow:hidden}
+    .pn-h{font-weight:700;font-size:0.92rem;margin-bottom:0.9rem;display:flex;align-items:center;gap:0.45rem}
+    .pn-h i{font-size:0.8rem}
+    .g2{display:grid;grid-template-columns:1fr 1fr;gap:0.9rem;margin-bottom:1.2rem}
+    .g3{display:grid;grid-template-columns:5fr 3fr;gap:0.9rem;margin-bottom:1.2rem}
+
+    /* ===== MINI-STAT ===== */
+    .ms-row{display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;margin-bottom:0.7rem}
+    .ms{background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.04);border-radius:9px;padding:0.55rem 0.7rem;text-align:center}
+    .ms b{font-family:'JetBrains Mono',monospace;font-size:1rem;font-weight:700;display:block}
+    .ms span{color:var(--text-muted);font-size:0.68rem}
+
+    /* ===== PROGRESS ===== */
+    .pr{display:flex;align-items:center;gap:0.6rem;margin-bottom:0.5rem}
+    .pr-label{font-size:0.78rem;color:var(--text-dim);width:65px}
+    .pr-bg{flex:1;height:7px;background:rgba(255,255,255,0.04);border-radius:5px;overflow:hidden}
+    .pr-fill{height:100%;border-radius:5px;transition:width 1s ease}
+    .pr-val{font-family:'JetBrains Mono',monospace;font-size:0.75rem;font-weight:600;width:36px;text-align:right}
+
+    /* ===== ACTIVITY ===== */
+    .act-list{list-style:none;padding:0;margin:0}
+    .act{display:flex;align-items:flex-start;gap:0.6rem;padding:0.55rem 0;border-bottom:1px solid rgba(255,255,255,0.03)}
+    .act:last-child{border:none}
+    .act-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;margin-top:5px}
+    .act-dot.a{background:#06b6d4}
+    .act-dot.b{background:#f59e0b}
+    .act-body{flex:1;font-size:0.8rem;color:var(--text-dim);line-height:1.4}
+    .act-body strong{color:var(--text);font-weight:600}
+    .act-t{font-size:0.68rem;color:var(--text-muted);font-family:'JetBrains Mono',monospace;white-space:nowrap;margin-top:2px}
+
+    /* ===== TABLE ===== */
+    .tbl{width:100%;border-collapse:separate;border-spacing:0}
+    .tbl th{color:var(--text-muted);font-size:0.68rem;font-weight:700;text-transform:uppercase;letter-spacing:0.4px;padding:0.55rem 0.6rem;border-bottom:2px solid var(--border);text-align:left;position:sticky;top:0;background:var(--bg-card);z-index:1}
+    .tbl td{padding:0.5rem 0.6rem;border-bottom:1px solid rgba(30,41,59,0.35);font-size:0.8rem;color:var(--text-dim)}
+    .tbl tr:hover td{background:rgba(6,182,212,0.03)}
+    .av{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));display:inline-flex;align-items:center;justify-content:center;font-size:0.6rem;font-weight:700;color:#fff;overflow:hidden;vertical-align:middle;margin-right:0.35rem}
+    .av img{width:100%;height:100%;object-fit:cover}
+    .bg{font-size:0.58rem;font-weight:700;padding:0.1rem 0.4rem;border-radius:7px;display:inline-block}
+    .bg-p{background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff}
+    .bg-f{background:rgba(100,116,139,0.12);color:var(--text-muted)}
+    .bg-a{background:rgba(239,68,68,0.1);color:var(--red)}
+
+    .srch{background:rgba(255,255,255,0.04);border:1px solid var(--border);color:var(--text);padding:0.45rem 0.7rem 0.45rem 2rem;border-radius:9px;font-family:inherit;font-size:0.83rem;width:100%;max-width:260px;transition:all 0.2s}
+    .srch:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px var(--accent-glow)}
+    .srch-w{position:relative}
+    .srch-w i{position:absolute;left:0.7rem;top:50%;transform:translateY(-50%);color:var(--text-muted);font-size:0.75rem}
+
+    /* ===== RESPONSIVE ===== */
+    @media(max-width:1100px){.sc-row{grid-template-columns:repeat(3,1fr)}}
+    @media(max-width:768px){
+        .sc-row{grid-template-columns:repeat(2,1fr)}
+        .g2,.g3{grid-template-columns:1fr}
+        .sc-num{font-size:1.15rem}
+    }
+    @media(max-width:480px){
+        .sc-row{grid-template-columns:1fr 1fr;gap:0.45rem}
+        .sc{padding:0.65rem 0.8rem}
+        .sc-num{font-size:1rem}
+        .sc-ico{width:28px;height:28px;font-size:0.7rem}
+        .adm-header h1{font-size:1.25rem}
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- HEADER -->
+<div class="adm-header">
+    <div>
+        <div class="adm-tag"><i class="fas fa-shield-alt"></i> Admin Panel</div>
+        <h1>Dashboard</h1>
+        <p>Tizim statistikasi va boshqaruv</p>
+    </div>
+    <div style="text-align:right;">
+        <div class="adm-time"><i class="far fa-clock me-1"></i>{% now "d M Y, H:i" %}</div>
+        <a href="{% url 'index' %}" style="color:var(--accent);font-size:0.8rem;text-decoration:none;margin-top:0.2rem;display:inline-block;"><i class="fas fa-external-link-alt me-1" style="font-size:0.65rem;"></i>Saytga o'tish</a>
+    </div>
+</div>
+
+<!-- ===== STAT CARDS ===== -->
+<div class="sc-row">
+    <div class="sc">
+        <div class="sc-head">
+            <div class="sc-ico c1"><i class="fas fa-users"></i></div>
+            {% if new_today > 0 %}<span class="sc-pill up">+{{ new_today }}</span>{% else %}<span class="sc-pill z">+0</span>{% endif %}
+        </div>
+        <div class="sc-num" style="color:#06b6d4;">{{ total_users }}</div>
+        <div class="sc-txt">Jami foydalanuvchilar</div>
+    </div>
+    <div class="sc">
+        <div class="sc-head">
+            <div class="sc-ico c2"><i class="fas fa-crown"></i></div>
+            <span class="sc-pill z">{{ premium_pct }}%</span>
+        </div>
+        <div class="sc-num" style="color:#f59e0b;">{{ premium_users }}</div>
+        <div class="sc-txt">Premium</div>
+    </div>
+    <div class="sc">
+        <div class="sc-head">
+            <div class="sc-ico c3"><i class="fas fa-bolt"></i></div>
+            <span class="sc-pill up"><i class="fas fa-circle" style="font-size:0.3rem;vertical-align:middle;"></i> live</span>
+        </div>
+        <div class="sc-num" style="color:#10b981;">{{ active_today }}</div>
+        <div class="sc-txt">Bugun faol</div>
+    </div>
+    <div class="sc">
+        <div class="sc-head">
+            <div class="sc-ico c4"><i class="fas fa-satellite-dish"></i></div>
+            {% if analyses_today > 0 %}<span class="sc-pill up">+{{ analyses_today }}</span>{% else %}<span class="sc-pill z">+0</span>{% endif %}
+        </div>
+        <div class="sc-num" style="color:#8b5cf6;">{{ total_analyses }}</div>
+        <div class="sc-txt">Jami tahlillar</div>
+    </div>
+    <div class="sc">
+        <div class="sc-head">
+            <div class="sc-ico c5"><i class="fas fa-wallet"></i></div>
+            {% if revenue_today != "0" %}<span class="sc-pill up">+{{ revenue_today }}</span>{% else %}<span class="sc-pill z">+0</span>{% endif %}
+        </div>
+        <div class="sc-num" style="color:#f87171;font-size:1.15rem;">{{ total_revenue }}</div>
+        <div class="sc-txt">Daromad (so'm)</div>
+    </div>
+</div>
+
+<!-- ===== CHARTS ===== -->
+<div class="g2">
+    <div class="pn">
+        <div class="pn-h"><i class="fas fa-chart-area" style="color:#06b6d4;"></i> Tahlillar dinamikasi <span style="color:var(--text-muted);font-weight:400;font-size:0.78rem;">(7 kun)</span></div>
+        <canvas id="dailyChart" height="150"></canvas>
+    </div>
+    <div class="pn">
+        <div class="pn-h"><i class="fas fa-user-plus" style="color:#10b981;"></i> Yangi foydalanuvchilar <span style="color:var(--text-muted);font-weight:400;font-size:0.78rem;">(7 kun)</span></div>
+        <canvas id="signupChart" height="150"></canvas>
+    </div>
+</div>
+
+<!-- ===== ACTIVITY + BREAKDOWN ===== -->
+<div class="g3">
+    <!-- ACTIVITY FEED -->
+    <div class="pn">
+        <div class="pn-h"><i class="fas fa-stream" style="color:#06b6d4;"></i> So'nggi faoliyat</div>
+        <ul class="act-list">
+            {% for a in recent_analyses %}
+            <li class="act">
+                <span class="act-dot a"></span>
+                <div>
+                    <div class="act-body"><strong>{{ a.user.username }}</strong> tahlil o'tkazdi — <span style="color:#fbbf24;">{{ a.change_pct|floatformat:1 }}%</span> o'zgarish</div>
+                    <div class="act-t">{{ a.created_at|timesince }} oldin</div>
+                </div>
+            </li>
+            {% empty %}
+            <li class="act"><div class="act-body" style="color:var(--text-muted);">Hali tahlillar yo'q</div></li>
+            {% endfor %}
+
+            {% for t in recent_topups %}
+            <li class="act">
+                <span class="act-dot b"></span>
+                <div>
+                    <div class="act-body"><strong>{{ t.user.username }}</strong> balans to'ldirdi — <span style="color:#10b981;">+{{ t.amount }} so'm</span></div>
+                    <div class="act-t">{{ t.created_at|timesince }} oldin</div>
+                </div>
+            </li>
+            {% endfor %}
+
+            {% if not recent_analyses and not recent_topups %}
+            <li class="act"><div class="act-body" style="color:var(--text-muted);text-align:center;padding:1rem 0;">Faoliyat hali yo'q</div></li>
+            {% endif %}
+        </ul>
+    </div>
+
+    <!-- BREAKDOWN -->
+    <div class="pn">
+        <div class="pn-h"><i class="fas fa-chart-pie" style="color:#f59e0b;"></i> Taqsimot</div>
+        <div class="ms-row">
+            <div class="ms"><b style="color:#f59e0b;">{{ premium_users }}</b><span>Premium</span></div>
+            <div class="ms"><b style="color:var(--text-dim);">{{ free_users }}</b><span>Free</span></div>
+            <div class="ms"><b style="color:#10b981;">{{ total_topups }}</b><span>To'lovlar</span></div>
+            <div class="ms"><b style="color:#06b6d4;">{{ total_balance }}</b><span>Umumiy balans</span></div>
+        </div>
+        <!-- Progress bars -->
+        <div class="pr">
+            <span class="pr-label">Premium</span>
+            <div class="pr-bg"><div class="pr-fill" style="width:{{ premium_pct }}%;background:linear-gradient(90deg,#f59e0b,#fbbf24);"></div></div>
+            <span class="pr-val" style="color:#f59e0b;">{{ premium_pct }}%</span>
+        </div>
+        <div class="pr">
+            <span class="pr-label">Free</span>
+            <div class="pr-bg"><div class="pr-fill" style="width:{% widthratio free_users total_users 100 %}%;background:linear-gradient(90deg,#475569,#64748b);"></div></div>
+            <span class="pr-val" style="color:#64748b;">{% widthratio free_users total_users 100 %}%</span>
+        </div>
+        <!-- Donut Chart -->
+        <canvas id="pieChart" height="140" style="margin-top:0.6rem;"></canvas>
+    </div>
+</div>
+
+<!-- ===== USERS TABLE ===== -->
+<div class="pn">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div class="pn-h" style="margin:0;"><i class="fas fa-users" style="color:#06b6d4;"></i> Foydalanuvchilar <span style="color:var(--text-muted);font-weight:400;font-size:0.8rem;">({{ total_users }})</span></div>
+        <div class="srch-w">
+            <i class="fas fa-search"></i>
+            <input type="text" class="srch" id="userSearch" placeholder="Qidirish...">
+        </div>
+    </div>
+    <div style="overflow-x:auto;max-height:480px;overflow-y:auto;">
+        <table class="tbl" id="usersTable">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Foydalanuvchi</th>
+                    <th>Email</th>
+                    <th>Status</th>
+                    <th>Balans</th>
+                    <th>Tahlillar</th>
+                    <th>Ro'yxatdan</th>
+                    <th>Oxirgi kirish</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in users %}
+                <tr>
+                    <td><span class="mono" style="color:var(--text-muted);font-size:0.75rem;">{{ forloop.counter }}</span></td>
+                    <td><span class="av">{% if u.avatar_url %}<img src="{{ u.avatar_url }}" alt="">{% else %}{{ u.email|first|upper }}{% endif %}</span><strong style="color:var(--text);">{{ u.username }}</strong></td>
+                    <td style="font-size:0.78rem;">{{ u.email }}</td>
+                    <td>{% if u.is_staff %}<span class="bg bg-a">ADMIN</span> {% endif %}{% if u.is_premium %}<span class="bg bg-p"><i class="fas fa-crown" style="font-size:0.45rem;"></i> Pro</span>{% else %}<span class="bg bg-f">Free</span>{% endif %}</td>
+                    <td><span class="mono" style="color:#10b981;font-size:0.78rem;">{{ u.balance }}</span></td>
+                    <td class="text-center"><span class="mono" style="font-size:0.78rem;">{{ u.daily_analyses_count }}</span></td>
+                    <td><span class="mono" style="font-size:0.73rem;">{{ u.date_joined|date:"d.m.Y" }}</span></td>
+                    <td>{% if u.last_login %}<span class="mono" style="font-size:0.73rem;">{{ u.last_login|date:"d.m.Y H:i" }}</span>{% else %}<span style="color:var(--text-muted);">—</span>{% endif %}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="8" style="text-align:center;padding:2rem;color:var(--text-muted);">Foydalanuvchilar topilmadi</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+// ===== SEARCH =====
+document.getElementById('userSearch').addEventListener('input',function(){
+    var q=this.value.toLowerCase();
+    document.querySelectorAll('#usersTable tbody tr').forEach(function(r){
+        r.style.display=r.textContent.toLowerCase().includes(q)?'':'none';
+    });
+});
+
+// ===== CHART DEFAULTS =====
+var G={grid:'rgba(255,255,255,0.04)',text:'#64748b'};
+var baseOpts={responsive:true,maintainAspectRatio:true,plugins:{legend:{display:false},tooltip:{backgroundColor:'#1e293b',titleColor:'#f1f5f9',bodyColor:'#94a3b8',borderColor:'rgba(255,255,255,0.06)',borderWidth:1,cornerRadius:8,padding:10,titleFont:{weight:'700'}}},scales:{x:{ticks:{color:G.text,font:{size:10}},grid:{color:G.grid},border:{color:'transparent'}},y:{ticks:{color:G.text,stepSize:1,font:{size:10}},grid:{color:G.grid},border:{color:'transparent'},beginAtZero:true}}};
+
+// ===== ANALYSES CHART =====
+var dd={{ daily_data|safe }};
+new Chart(document.getElementById('dailyChart'),{
+    type:'line',
+    data:{
+        labels:dd.map(function(d){return d.date;}),
+        datasets:[{
+            data:dd.map(function(d){return d.count;}),
+            borderColor:'#06b6d4',backgroundColor:function(ctx){
+                var g=ctx.chart.ctx.createLinearGradient(0,0,0,ctx.chart.height);
+                g.addColorStop(0,'rgba(6,182,212,0.15)');g.addColorStop(1,'rgba(6,182,212,0)');return g;
+            },
+            fill:true,tension:0.4,borderWidth:2.5,
+            pointBackgroundColor:'#06b6d4',pointBorderColor:'#0f172a',pointBorderWidth:2,pointRadius:4,pointHoverRadius:7
+        }]
+    },
+    options:baseOpts
+});
+
+// ===== SIGNUP CHART =====
+var sd={{ signup_data|safe }};
+new Chart(document.getElementById('signupChart'),{
+    type:'bar',
+    data:{
+        labels:sd.map(function(d){return d.date;}),
+        datasets:[{
+            data:sd.map(function(d){return d.count;}),
+            backgroundColor:'rgba(16,185,129,0.5)',
+            hoverBackgroundColor:'rgba(16,185,129,0.75)',
+            borderColor:'#10b981',borderWidth:1,borderRadius:6,borderSkipped:false
+        }]
+    },
+    options:baseOpts
+});
+
+// ===== PIE CHART =====
+new Chart(document.getElementById('pieChart'),{
+    type:'doughnut',
+    data:{
+        labels:['Premium','Free'],
+        datasets:[{
+            data:[{{ premium_users }},{{ free_users }}],
+            backgroundColor:['rgba(245,158,11,0.75)','rgba(100,116,139,0.25)'],
+            borderColor:['#d97706','#334155'],
+            borderWidth:2,hoverOffset:8,spacing:2
+        }]
+    },
+    options:{
+        responsive:true,cutout:'62%',
+        plugins:{
+            legend:{position:'bottom',labels:{color:'#94a3b8',font:{size:11},padding:14,usePointStyle:true,pointStyle:'circle'}},
+            tooltip:{backgroundColor:'#1e293b',titleColor:'#f1f5f9',bodyColor:'#94a3b8',borderColor:'rgba(255,255,255,0.06)',borderWidth:1,cornerRadius:8}
+        }
+    }
+});
+
+// ===== ANIMATE NUMBERS =====
+document.querySelectorAll('.sc-num').forEach(function(el){
+    var target=parseInt(el.textContent.replace(/\D/g,''))||0;
+    if(target===0)return;
+    var current=0;var step=Math.max(1,Math.ceil(target/40));
+    var timer=setInterval(function(){
+        current+=step;
+        if(current>=target){current=target;clearInterval(timer);}
+        el.textContent=current.toLocaleString();
+    },30);
+});
+</script>
+{% endblock %}

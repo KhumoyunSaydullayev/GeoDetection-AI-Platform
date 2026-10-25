@@ -1,0 +1,17 @@
+*.pth
+*.pt
+*.tif
+*.tiff
+static/img/satellite_overview.png
+static/img/satellite1.png
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.venv/
+db.sqlite3
+media/tmp/
+media/results/
+.idea/
+.vscode/
+.DS_Store

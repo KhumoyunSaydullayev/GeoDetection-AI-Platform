@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Dataset — GeoDetection{% endblock %}
+{% block content %}
+
+<section class="mb-5">
+    <span class="badge-accent mb-3 d-inline-block"><i class="fas fa-database me-1"></i> Ma'lumotlar to'plami</span>
+    <h1 class="section-title">Dataset haqida</h1>
+    <p class="section-sub">Sentinel-2 multispektral tasvirlar: composite yaratish, patch kesish, etiketlash va hajm tahlili</p>
+</section>
+
+<!-- 1. NIMA UCHUN COMPOSITE -->
+<div class="card-dark mb-4">
+    <h4 style="font-weight:700;"><i class="fas fa-layer-group me-2" style="color:var(--accent);"></i>Nima uchun Composite yaratilgan?</h4>
+    <div class="glow-line"></div>
+    <p style="color:var(--text-dim);">
+        Sentinel-2 sun'iy yo'ldoshi har 5 kunda bir marta tasvirlaydi, lekin har bir alohida tasvir <strong>bulutlar, soyalar va atmosfera shovqini</strong> bilan buzilgan bo'ladi. Bitta sana uchun olingan tasvir ko'pincha hududning 30–70% ini bulut yopib oladi, bu esa tahlilni imkonsiz qiladi.
+    </p>
+    <p style="color:var(--text-dim);">
+        Shu sababli Google Earth Engine (GEE) platformasida <strong>yillik median composite</strong> yaratildi. Bu jarayon quyidagicha ishlaydi:
+    </p>
+    <div class="row g-3 mt-2 mb-3">
+        <div class="col-md-4">
+            <div style="background:var(--bg-deep);border:1px solid var(--border);border-radius:var(--radius);padding:1.2rem;text-align:center;">
+                <div class="mono" style="font-size:1.3rem;color:var(--accent);">1</div>
+                <p style="font-size:0.9rem;color:var(--text-dim);margin-bottom:0;">Bir yil ichidagi barcha tasvirlar (60–70 ta) yig'iladi</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div style="background:var(--bg-deep);border:1px solid var(--border);border-radius:var(--radius);padding:1.2rem;text-align:center;">
+                <div class="mono" style="font-size:1.3rem;color:var(--accent);">2</div>
+                <p style="font-size:0.9rem;color:var(--text-dim);margin-bottom:0;">Har bir piksel uchun bulutli tasvirlar filtrlanadi (SCL maskasi)</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div style="background:var(--bg-deep);border:1px solid var(--border);border-radius:var(--radius);padding:1.2rem;text-align:center;">
+                <div class="mono" style="font-size:1.3rem;color:var(--accent);">3</div>
+                <p style="font-size:0.9rem;color:var(--text-dim);margin-bottom:0;">Qolgan piksellardan <strong>median</strong> qiymati olinadi — bulutsiz, shovqinsiz tasvir hosil bo'ladi</p>
+            </div>
+        </div>
+    </div>
+    <div class="highlight-box">
+        <p class="mb-1"><i class="fas fa-check-circle me-2" style="color:var(--green);"></i><strong>Natija:</strong> Har bir piksel yil davomidagi eng barqaror qiymatni ifodalaydi</p>
+        <p class="mb-1"><i class="fas fa-check-circle me-2" style="color:var(--green);"></i>Bulutlar, soyalar va atmosfera shovqini yo'q qilinadi</p>
+        <p class="mb-0"><i class="fas fa-check-circle me-2" style="color:var(--green);"></i>Mavsumiy o'zgarishlar o'rtachalanadi — <strong>struktural o'zgarishlar</strong> (qurilish, yo'l, yashillik) saqlanadi</p>
+    </div>
+</div>
+
+<!-- Kanallar jadvali -->
+<div class="card-dark mb-4">
+    <h4 style="font-weight:700;"><i class="fas fa-rainbow me-2" style="color:var(--accent2);"></i>Tanlangan kanallar va ularning roli</h4>
+    <div class="glow-line"></div>
+    <table style="width:100%;color:var(--text-dim);font-size:0.9rem;">
+        <thead><tr style="border-bottom:2px solid var(--accent);"><th class="py-2">Kanal</th><th>Nomi</th><th>Uzunlik</th><th>Roli</th></tr></thead>
+        <tbody>
+        <tr style="border-bottom:1px solid var(--border);"><td class="py-2"><span class="mono" style="color:var(--accent);">B2</span></td><td>Ko'k</td><td class="mono">490 nm, 10m</td><td>Suv tanalarini ajratish, atmosfera tahlili</td></tr>
+        <tr style="border-bottom:1px solid var(--border);"><td class="py-2"><span class="mono" style="color:var(--green);">B3</span></td><td>Yashil</td><td class="mono">560 nm, 10m</td><td>O'simliklar faolligini baholash</td></tr>
+        <tr style="border-bottom:1px solid var(--border);"><td class="py-2"><span class="mono" style="color:var(--red);">B4</span></td><td>Qizil</td><td class="mono">665 nm, 10m</td><td>Xlorofil yutilishi — vegetatsiya/tuproq farqi</td></tr>
+        <tr style="border-bottom:1px solid var(--border);"><td class="py-2"><span class="mono" style="color:#dc2626;">B8</span></td><td>NIR</td><td class="mono">842 nm, 10m</td><td>Vegetatsiya salomatligi, biomassa</td></tr>
+        <tr style="border-bottom:1px solid var(--border);"><td class="py-2"><span class="mono" style="color:var(--yellow);">B11</span></td><td>SWIR-1</td><td class="mono">1610 nm, 20m</td><td>Tuproq namligi, qurilish materiallari</td></tr>
+        <tr><td class="py-2"><span class="mono" style="color:var(--yellow);">B12</span></td><td>SWIR-2</td><td class="mono">2190 nm, 20m</td><td>Mineral tarkib, urban hududlarni ajratish</td></tr>
+        </tbody>
+    </table>
+    <div class="warn-box mt-3">
+        <p class="mb-0"><i class="fas fa-lightbulb me-2" style="color:var(--yellow);"></i><strong>Nima uchun 6 kanal?</strong> RGB (B2,B3,B4) faqat ko'rinadigan nur — bu yetarli emas. NIR (B8) vegetatsiyani, SWIR (B11,B12) urban/tuproqni aniq farqlaydi. Masalan, yashil rang va yashil tom boshqacha ko'rinsa-da, NIR da ular butunlay farqli signal beradi.</p>
+    </div>
+</div>
+
+<!-- 2. PATCH KESISH -->
+<div class="card-dark mb-4">
+    <h4 style="font-weight:700;"><i class="fas fa-th me-2" style="color:var(--accent);"></i>Patch (bo'lak) kesish jarayoni</h4>
+    <div class="glow-line"></div>
+    <p style="color:var(--text-dim);">
+        Yaratilgan composite tasvirlar katta hajmda — odatda <strong>5000×5000 piksel</strong> va undan katta. Bunday katta tasvirni to'g'ridan-to'g'ri neyron tarmoqqa berish mumkin emas (GPU xotirasi yetishmaydi). Shuning uchun tasvir kichik <strong>256×256 piksellik patchlarga</strong> bo'linadi.
+    </p>
+    <div class="row g-3 mt-2 mb-3">
+        <div class="col-md-6">
+            <div class="highlight-box">
+                <h6 style="font-weight:600;color:var(--accent);">Patches.py parametrlari</h6>
+                <p class="mb-1" style="font-size:0.9rem;color:var(--text-dim);"><span class="mono">patch_size = 256</span> — optimal hajm (kichik bo'lsa kontekst yo'qoladi, katta bo'lsa GPU yetmaydi)</p>
+                <p class="mb-1" style="font-size:0.9rem;color:var(--text-dim);"><span class="mono">overlap = 128</span> (50%) — qo'shni patchlar orasida 50% overlap, chegaradagi ob'ektlar to'liq qamrab olinadi</p>
+                <p class="mb-0" style="font-size:0.9rem;color:var(--text-dim);"><span class="mono">minimum valid = 70%</span> — 70% dan kam haqiqiy pikselga ega patchlar tashlab yuboriladi (chegaradagi bo'sh joylar)</p>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="highlight-box" style="border-left-color:var(--accent2);">
+                <h6 style="font-weight:600;color:var(--accent2);">Overlap nima uchun kerak?</h6>
+                <p class="mb-1" style="font-size:0.9rem;color:var(--text-dim);">Overlap siz kesish chegarasida ob'ektlar kesiladi — bino yarmi bir patchda, yarmi boshqasida qoladi.</p>
+                <p class="mb-0" style="font-size:0.9rem;color:var(--text-dim);">50% overlap bilan har bir piksel kamida 4 marta turli patchlarda ishtirok etadi. Bu <strong>inference paytida ham ishlatiladi</strong> — overlap yordamida sliding window natijalar o'rtachalanadi va chegaradagi artefaktlar yo'qoladi.</p>
+            </div>
+        </div>
+    </div>
+    <p style="color:var(--text-dim);font-size:0.9rem;">
+        Har bir patchdan <strong>ikkita fayl</strong> hosil bo'ladi: 2020 yilgi patch va 2024 yilgi <strong>aynan bir xil koordinatadagi</strong> patch. Bu juftlik model uchun kirish ma'lumoti bo'ladi — model ikkalasini bir vaqtda ko'rib, qayerda o'zgarish bo'lganini aniqlaydi.
+    </p>
+</div>
+
+<!-- 3. ETIKETLASH -->
+<div class="card-dark mb-4">
+    <h4 style="font-weight:700;"><i class="fas fa-tags me-2" style="color:var(--green);"></i>Label (etiket) yaratish usuli</h4>
+    <div class="glow-line"></div>
+    <p style="color:var(--text-dim);">
+        Change detection uchun ikki xil etiket kerak: <strong>segmentatsiya maskasi</strong> (har bir piksel qaysi sinfga tegishli) va <strong>o'zgarish maskasi</strong> (qaysi piksellar o'zgargan). Label.py bu ikkalasini avtomatik yaratadi:
+    </p>
+    
+    <h6 style="font-weight:600;color:var(--accent);margin-top:1.5rem;margin-bottom:0.8rem;">Segmentatsiya etiketlari (3 sinf)</h6>
+    <p style="color:var(--text-dim);font-size:0.95rem;">
+        Har bir patch uchun <strong>NDVI</strong> (Normalized Difference Vegetation Index) va <strong>NDBI</strong> (Normalized Difference Built-up Index) indekslari hisoblanadi. Keyin <strong>Multi-Otsu thresholding</strong> algoritmi qo'llanadi — bu Otsu usulining ko'p sinfli versiyasi bo'lib, histogram asosida avtomatik ravishda optimal chegaralarni topadi:
+    </p>
+    <div class="row g-3 mb-3">
+        <div class="col-md-4">
+            <div class="stat-item" style="border-left:3px solid #323232;">
+                <div style="font-size:0.8rem;color:var(--text-muted);">Sinf 0</div>
+                <div style="font-weight:700;">Background</div>
+                <p style="font-size:0.8rem;color:var(--text-muted);margin-bottom:0;">Past NDVI va past NDBI — tuproq, suv, soya, yo'l</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-item" style="border-left:3px solid #228B22;">
+                <div style="font-size:0.8rem;color:var(--text-muted);">Sinf 1</div>
+                <div style="font-weight:700;">Vegetatsiya</div>
+                <p style="font-size:0.8rem;color:var(--text-muted);margin-bottom:0;">Yuqori NDVI — o'simliklar, daraxtlar, ekinlar</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-item" style="border-left:3px solid #DC143C;">
+                <div style="font-size:0.8rem;color:var(--text-muted);">Sinf 2</div>
+                <div style="font-weight:700;">Urban</div>
+                <p style="font-size:0.8rem;color:var(--text-muted);margin-bottom:0;">Yuqori NDBI — binolar, asfalt, beton konstruktsiyalar</p>
+            </div>
+        </div>
+    </div>
+
+    <h6 style="font-weight:600;color:var(--yellow);margin-top:1.5rem;margin-bottom:0.8rem;">O'zgarish maskasi (Change label)</h6>
+    <p style="color:var(--text-dim);font-size:0.95rem;">
+        2020 va 2024 segmentatsiya maskalari taqqoslanadi. Agar piksel sinfi o'zgargan bo'lsa (<span class="mono">seg_2020[i,j] ≠ seg_2024[i,j]</span>) — bu piksel "o'zgargan" deb belgilanadi. <strong>Kichik shovqinlarni</strong> olib tashlash uchun morfologik operatsiyalar (opening/closing) qo'llanadi — bu 1–2 piksellik tasodifiy farqlarni yo'q qiladi.
+    </p>
+</div>
+
+<!-- 4. DATASET HAJMI VA YETARLILIGI -->
+<div class="card-dark mb-4">
+    <h4 style="font-weight:700;"><i class="fas fa-chart-area me-2" style="color:var(--yellow);"></i>Dataset hajmi va yetarliligi</h4>
+    <div class="glow-line"></div>
+
+    <div class="stat-grid mb-4">
+        <div class="stat-item">
+            <div class="stat-value" style="color:var(--accent);font-size:1.6rem;">320</div>
+            <div class="stat-label">Jami patch juftliklari</div>
+        </div>
+        <div class="stat-item">
+            <div class="stat-value" style="color:var(--green);font-size:1.6rem;">224</div>
+            <div class="stat-label">Training (70%)</div>
+        </div>
+        <div class="stat-item">
+            <div class="stat-value" style="color:var(--yellow);font-size:1.6rem;">48</div>
+            <div class="stat-label">Validation (15%)</div>
+        </div>
+        <div class="stat-item">
+            <div class="stat-value" style="color:var(--accent2);font-size:1.6rem;">48</div>
+            <div class="stat-label">Test (15%)</div>
+        </div>
+    </div>
+
+    <h6 style="font-weight:600;color:var(--accent);margin-bottom:0.8rem;">Bu hajm change detection uchun yetarlimi?</h6>
+    <p style="color:var(--text-dim);">
+        320 patch juftlik — bu <strong>change detection sohasida o'rtacha-yaxshi</strong> hajmdir. Buning bir nechta sababi bor:
+    </p>
+
+    <div class="success-box mb-3">
+        <h6 style="font-weight:600;color:var(--green);">Yetarliligi uchun dalillar:</h6>
+        <p class="mb-1" style="font-size:0.9rem;color:var(--text-dim);"><i class="fas fa-check me-2" style="color:var(--green);"></i><strong>Piksel darajasidagi hajm:</strong> 320 × 256 × 256 = <span class="mono">20,971,520</span> piksel juftlik — bu 20 million piksel darajasida trening ma'lumoti</p>
+        <p class="mb-1" style="font-size:0.9rem;color:var(--text-dim);"><i class="fas fa-check me-2" style="color:var(--green);"></i><strong>Data augmentation:</strong> Trening paytida random flip, rotate (90°, 180°, 270°), color jitter, Gaussian blur qo'llanadi — bu 224 patchni samarali ravishda <span class="mono">~2000+</span> ga ko'paytiradi</p>
+        <p class="mb-1" style="font-size:0.9rem;color:var(--text-dim);"><i class="fas fa-check me-2" style="color:var(--green);"></i><strong>Overlap:</strong> 50% overlap tufayli har bir piksel ko'p marta turli kontekstlarda ko'riladi</p>
+        <p class="mb-1" style="font-size:0.9rem;color:var(--text-dim);"><i class="fas fa-check me-2" style="color:var(--green);"></i><strong>Siamese arxitektura:</strong> Shared weights tufayli model ikki tasvirni bitta encoder bilan o'rganadi — bu parametrlar sonini ikki baravar kamaytiradi va kamroq ma'lumot bilan ham yaxshi generalizatsiya qiladi</p>
+        <p class="mb-0" style="font-size:0.9rem;color:var(--text-dim);"><i class="fas fa-check me-2" style="color:var(--green);"></i><strong>Natija isboti:</strong> <span class="mono">F1=0.786</span>, <span class="mono">mIoU=0.808</span> — bu metrikalar dataset yetarli ekanligini tasdiqlaydi. Overfitting kuzatilmagan (train va val loss parallel tushgan)</p>
+    </div>
+
+    <div class="warn-box">
+        <h6 style="font-weight:600;color:var(--yellow);">Ilmiy solishtirish:</h6>
+        <p class="mb-1" style="font-size:0.9rem;color:var(--text-dim);"><i class="fas fa-book me-2" style="color:var(--yellow);"></i>LEVIR-CD (mashhur change detection benchmark) — 637 juft tasvir, 1024×1024. Bizning 320 × 256×256 piksel jihatidan solishtirma.</p>
+        <p class="mb-1" style="font-size:0.9rem;color:var(--text-dim);"><i class="fas fa-book me-2" style="color:var(--yellow);"></i>WHU Building CD — 1 juft 32507×15354 tasvir, patchlarga bo'linadi. Bizniki ham xuddi shunday yondashuv.</p>
+        <p class="mb-0" style="font-size:0.9rem;color:var(--text-dim);"><i class="fas fa-book me-2" style="color:var(--yellow);"></i>Ko'pgina Sentinel-2 asosidagi change detection ishlari 200–500 patch oralig'ida ishlaydi. 320 bu diapazonning o'rtasida.</p>
+    </div>
+</div>
+
+<!-- GEE haqida -->
+<div class="card-dark">
+    <h4 style="font-weight:700;"><i class="fab fa-google me-2" style="color:var(--accent);"></i>Google Earth Engine</h4>
+    <div class="glow-line"></div>
+    <p style="color:var(--text-dim);">
+        Google Earth Engine (GEE) — petabayt hajmidagi geofazoviy ma'lumotlarni cloud-based muhitda tahlil qilish imkonini beruvchi platforma. JavaScript va Python API orqali Sentinel-2, Landsat va boshqa 900+ ma'lumot manbalariga murojaat qilish mumkin. Bizning loyihada GEE orqali Toshkent viloyati uchun 2020 va 2024 yilgi Sentinel-2 composite tasvirlari yaratildi.
+    </p>
+    <div class="highlight-box mt-3">
+        <p class="mb-1"><i class="fas fa-check-circle me-2" style="color:var(--green);"></i>Cloud-based — serverlarni boshqarish zarurati yo'q</p>
+        <p class="mb-1"><i class="fas fa-check-circle me-2" style="color:var(--green);"></i>Petabayt hajmidagi ma'lumotlarga tezkor kirish</p>
+        <p class="mb-0"><i class="fas fa-check-circle me-2" style="color:var(--green);"></i>Bepul akademik foydalanish</p>
+    </div>
+</div>
+{% endblock %}

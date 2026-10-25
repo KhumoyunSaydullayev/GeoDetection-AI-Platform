@@ -1,0 +1,232 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Profil — GeoDetection{% endblock %}
+
+{% block extra_style %}
+<style>
+    /* ===== PROFILE LAYOUT ===== */
+    .profile-hero {
+        display: flex; align-items: center; gap: 1.5rem;
+        margin-bottom: 2rem; flex-wrap: wrap;
+    }
+    .profile-avatar {
+        width: 72px; height: 72px; border-radius: 50%;
+        background: linear-gradient(135deg, var(--accent), var(--accent2));
+        display: flex; align-items: center; justify-content: center;
+        font-size: 1.8rem; font-weight: 800; color: #fff;
+        box-shadow: 0 0 24px var(--accent-glow); overflow: hidden;
+        flex-shrink: 0;
+    }
+    .profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .profile-info h2 { font-weight: 800; font-size: 1.5rem; margin-bottom: 0.15rem; }
+    .profile-info p { color: var(--text-muted); font-size: 0.9rem; margin: 0; }
+
+    /* ===== STAT CARDS ===== */
+    .profile-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+    .p-stat-card {
+        background: var(--bg-card); border: 1px solid var(--border);
+        border-radius: var(--radius-lg); padding: 1.5rem;
+        position: relative; overflow: hidden;
+    }
+    .p-stat-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; }
+    .p-stat-card.balance::before { background: linear-gradient(90deg, var(--green), #34d399); }
+    .p-stat-card.premium::before { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+    .p-stat-card.usage::before { background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+    .p-stat-label { color: var(--text-muted); font-size: 0.8rem; font-weight: 500; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.4rem; }
+    .p-stat-value { font-family: 'JetBrains Mono', monospace; font-size: 1.6rem; font-weight: 800; }
+    .p-stat-sub { color: var(--text-muted); font-size: 0.8rem; margin-top: 0.4rem; }
+    .p-stat-action { margin-top: 0.8rem; }
+
+    .btn-sm-glow {
+        background: linear-gradient(135deg, var(--accent), #0891b2);
+        color: #fff; border: none; padding: 0.45rem 1rem;
+        border-radius: 8px; font-weight: 600; font-size: 0.82rem;
+        cursor: pointer; transition: all 0.25s; font-family: inherit;
+        display: inline-flex; align-items: center; gap: 0.35rem; text-decoration: none;
+    }
+    .btn-sm-glow:hover { box-shadow: 0 0 18px rgba(6,182,212,0.5); transform: translateY(-1px); color: #fff; }
+    .btn-sm-glow:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
+    .btn-sm-gold {
+        background: linear-gradient(135deg, #f59e0b, #d97706);
+        color: #fff; border: none; padding: 0.45rem 1rem;
+        border-radius: 8px; font-weight: 600; font-size: 0.82rem;
+        cursor: pointer; transition: all 0.25s; font-family: inherit;
+        display: inline-flex; align-items: center; gap: 0.35rem; text-decoration: none;
+    }
+    .btn-sm-gold:hover { box-shadow: 0 0 18px rgba(245,158,11,0.5); transform: translateY(-1px); color: #fff; }
+
+    .premium-pill-active {
+        background: rgba(16,185,129,0.1); color: var(--green);
+        padding: 0.3rem 0.8rem; border-radius: 20px; font-size: 0.82rem;
+        font-weight: 600; display: inline-flex; align-items: center; gap: 0.3rem;
+        border: 1px solid rgba(16,185,129,0.3);
+    }
+    .premium-pill-inactive {
+        background: rgba(239,68,68,0.08); color: var(--red);
+        padding: 0.3rem 0.8rem; border-radius: 20px; font-size: 0.82rem;
+        font-weight: 600; display: inline-flex; align-items: center; gap: 0.3rem;
+        border: 1px solid rgba(239,68,68,0.2);
+    }
+
+    /* ===== HISTORY TABLE ===== */
+    .history-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    .history-table th {
+        color: var(--text-muted); font-weight: 600; font-size: 0.78rem;
+        text-transform: uppercase; letter-spacing: 0.5px;
+        padding: 0.7rem 0.8rem; text-align: left;
+        border-bottom: 1px solid var(--border);
+    }
+    .history-table td { padding: 0.7rem 0.8rem; border-bottom: 1px solid rgba(30,41,59,0.5); }
+    .history-table tr:hover td { background: rgba(255,255,255,0.015); }
+    .history-table .dl-link {
+        color: var(--accent); text-decoration: none; font-weight: 500;
+        display: inline-flex; align-items: center; gap: 0.3rem; transition: color 0.2s;
+    }
+    .history-table .dl-link:hover { color: #22d3ee; }
+
+    .usage-bar-bg { width: 100%; height: 6px; background: var(--border); border-radius: 4px; margin-top: 0.5rem; }
+    .usage-bar-fill { height: 100%; border-radius: 4px; transition: width 0.5s ease; }
+
+    /* ===== RESPONSIVE PROFILE ===== */
+    @media(max-width:768px){
+        .profile-stats{grid-template-columns:1fr}
+        .profile-hero{gap:1rem}
+        .profile-avatar{width:56px;height:56px;font-size:1.4rem}
+        .profile-info h2{font-size:1.2rem}
+        .p-stat-value{font-size:1.3rem}
+        .history-table{font-size:0.8rem}
+        .history-table th,.history-table td{padding:0.5rem 0.5rem}
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- PROFILE HERO -->
+<div class="profile-hero">
+    <div class="profile-avatar">
+        {% if user.avatar_url %}
+            <img src="{{ user.avatar_url }}" alt="">
+        {% else %}
+            {{ user.email|first|upper }}
+        {% endif %}
+    </div>
+    <div class="profile-info">
+        <h2>
+            {{ user.get_full_name|default:user.email }}
+            {% if user.premium_active %}
+                <span class="premium-badge" style="font-size:0.6rem;vertical-align:middle;"><i class="fas fa-crown"></i> PREMIUM</span>
+            {% endif %}
+        </h2>
+        <p>{{ user.email }}</p>
+    </div>
+</div>
+
+<!-- STAT CARDS -->
+<div class="profile-stats">
+    <!-- Balance -->
+    <div class="p-stat-card balance">
+        <div class="p-stat-label"><i class="fas fa-wallet"></i> Balans</div>
+        <div class="p-stat-value" style="color:var(--green);">{{ user.balance|default:"0" }} <span style="font-size:0.9rem;">so'm</span></div>
+        <div class="p-stat-action">
+            <button class="btn-sm-glow" onclick="openTopupModal()"><i class="fas fa-plus"></i> Balansni to'ldirish</button>
+        </div>
+    </div>
+
+    <!-- Premium -->
+    <div class="p-stat-card premium">
+        <div class="p-stat-label"><i class="fas fa-crown"></i> Premium holati</div>
+        {% if user.premium_active %}
+            <div style="margin-bottom:0.3rem;">
+                <span class="premium-pill-active"><i class="fas fa-check-circle"></i> Faol</span>
+            </div>
+            <div class="p-stat-sub">
+                <i class="fas fa-calendar-alt me-1"></i> {{ user.premium_until|date:"d M Y, H:i" }} gacha
+                <br>{{ user.premium_days_left }} kun qoldi
+            </div>
+        {% else %}
+            <div style="margin-bottom:0.3rem;">
+                <span class="premium-pill-inactive"><i class="fas fa-times-circle"></i> Faol emas</span>
+            </div>
+            <div class="p-stat-action">
+                <button class="btn-sm-gold" onclick="openPricingModal()"><i class="fas fa-arrow-up"></i> Tarifni ko'tarish</button>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Usage -->
+    <div class="p-stat-card usage">
+        <div class="p-stat-label"><i class="fas fa-chart-bar"></i> Bugungi foydalanish</div>
+        {% if user.premium_active %}
+            <div class="p-stat-value" style="color:var(--accent);">&#8734;</div>
+            <div class="p-stat-sub">Cheksiz tahlil (Premium)</div>
+        {% else %}
+            <div class="p-stat-value" style="color:var(--accent);">{{ analyses_used_today }} / {{ analyses_limit }}</div>
+            <div class="p-stat-sub">Bepul kunlik limit</div>
+            <div class="usage-bar-bg">
+                {% widthratio analyses_used_today analyses_limit 100 as pct %}
+                <div class="usage-bar-fill" style="width:{{ pct }}%;background:linear-gradient(90deg,var(--accent),var(--accent2));"></div>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- ANALYSIS HISTORY -->
+<div class="card-dark mb-4" id="history" style="overflow:hidden;">
+    <h4 style="font-weight:700;margin-bottom:1rem;"><i class="fas fa-history me-2" style="color:var(--accent);"></i>Tahlil tarixi</h4>
+    {% if analyses %}
+    <div style="overflow-x:auto;">
+        <table class="history-table">
+            <thead>
+                <tr>
+                    <th>Sana</th>
+                    <th>O'zgarish %</th>
+                    <th>Urban delta</th>
+                    <th>Xulosa</th>
+                    <th>Yuklab olish</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for a in analyses %}
+                <tr>
+                    <td><span class="mono">{{ a.created_at|date:"d.m.Y H:i" }}</span></td>
+                    <td><span class="mono" style="color:var(--yellow);">{{ a.change_pct|floatformat:2 }}%</span></td>
+                    <td>
+                        <span class="mono" style="color:{% if a.urban_delta > 0 %}var(--red){% elif a.urban_delta < 0 %}var(--green){% else %}var(--text-muted){% endif %};">
+                            {% if a.urban_delta > 0 %}+{% endif %}{{ a.urban_delta|floatformat:1 }}%
+                        </span>
+                    </td>
+                    <td style="max-width:280px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="{{ a.conclusion }}">{{ a.conclusion|truncatewords:12 }}</td>
+                    <td>
+                        {% if a.zip_url %}
+                        <a href="{{ a.zip_url }}" class="dl-link" download><i class="fas fa-download"></i> ZIP</a>
+                        {% else %}
+                        <span style="color:var(--text-muted);">—</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p style="color:var(--text-muted);text-align:center;padding:2rem 0;">
+        <i class="fas fa-inbox" style="font-size:2rem;display:block;margin-bottom:0.8rem;"></i>
+        Hali tahlil o'tkazilmagan. <a href="{% url 'analysis' %}" style="color:var(--accent);">Birinchi tahlilni boshlang &rarr;</a>
+    </p>
+    {% endif %}
+</div>
+
+<!-- BIG CTA -->
+{% if not user.premium_active %}
+<div class="text-center" style="padding:1.5rem 0;" id="pricing">
+    <h4 style="font-weight:700;margin-bottom:0.5rem;">Cheksiz tahlil imkoniyatini oching</h4>
+    <p style="color:var(--text-muted);margin-bottom:1rem;">Premium obuna bilan kunlik limitlarsiz ishlang</p>
+    <button class="btn-glow" onclick="openPricingModal()" style="padding:0.9rem 2.5rem;">
+        <i class="fas fa-crown"></i> Tarif rejalarini ko'rish
+    </button>
+</div>
+{% endif %}
+
+
+{% endblock %}

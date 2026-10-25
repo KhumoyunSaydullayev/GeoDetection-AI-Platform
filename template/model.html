@@ -1,0 +1,296 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Model — GeoDetection{% endblock %}
+{% block content %}
+
+<section class="mb-5">
+    <span class="badge-accent mb-3 d-inline-block"><i class="fas fa-brain me-1"></i> Deep Learning</span>
+    <h1 class="section-title">Siamese U-Net + CBAM</h1>
+    <p class="section-sub">Arxitektura, yangiliklar va o'qitish natijalari</p>
+</section>
+
+<!-- YANGILIK: Nima bilan farq qiladi -->
+<div class="card-dark mb-4" style="border:1px solid rgba(139,92,246,0.3);box-shadow:0 0 20px rgba(139,92,246,0.1);">
+    <h4 style="font-weight:700;"><i class="fas fa-star me-2" style="color:var(--accent2);"></i>Loyihadagi yangiliklar</h4>
+    <div class="glow-line" style="background:linear-gradient(90deg,var(--accent2),var(--accent));"></div>
+    <p style="color:var(--text-dim);margin-bottom:1.5rem;">Ushbu model bir nechta muhim yangilikni birlashtirib, mavjud usullardan farqlanadi:</p>
+    
+    <div class="row g-3">
+        <div class="col-md-6">
+            <div style="background:var(--bg-deep);border:1px solid var(--border);border-radius:var(--radius);padding:1.5rem;">
+                <h6 style="color:var(--accent2);font-weight:600;"><i class="fas fa-1 me-2"></i>Siamese encoder + shared weights</h6>
+                <p style="color:var(--text-dim);font-size:0.9rem;margin-bottom:0;">An'anaviy change detection usullarida ikki tasvir alohida qayta ishlanadi yoki oddiy farq olinadi. Bizning modelda <strong>ikki tasvir bitta encoder orqali o'tadi</strong> (shared weights) — bu model parametrlar sonini ikki baravar kamaytiradi va <strong>bir xil feature space</strong> da solishtirish imkonini beradi. Natijada model kamroq ma'lumot bilan ham yaxshi generalizatsiya qiladi.</p>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div style="background:var(--bg-deep);border:1px solid var(--border);border-radius:var(--radius);padding:1.5rem;">
+                <h6 style="color:var(--accent2);font-weight:600;"><i class="fas fa-2 me-2"></i>CBAM attention har bir qatlamda</h6>
+                <p style="color:var(--text-dim);font-size:0.9rem;margin-bottom:0;">Oddiy U-Net faqat convolution + skip connection ishlatadi. Biz <strong>har bir ResidualConvBlock ga CBAM</strong> (Convolutional Block Attention Module) qo'shdik. CBAM ikki bosqichda ishlaydi: avval <strong>channel attention</strong> (qaysi kanallar muhim), keyin <strong>spatial attention</strong> (qaysi joylar muhim). Bu model e'tiborini chegaralar, o'zgarish zonalari va muhim hududlarga yo'naltiradi.</p>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div style="background:var(--bg-deep);border:1px solid var(--border);border-radius:var(--radius);padding:1.5rem;">
+                <h6 style="color:var(--accent2);font-weight:600;"><i class="fas fa-3 me-2"></i>Difference Attention moduli</h6>
+                <p style="color:var(--text-dim);font-size:0.9rem;margin-bottom:0;">Bottleneck qismida ikki encoder natijasining <strong>absolyut farqi</strong> hisoblanadi va bu farq maxsus <strong>CBAM attention</strong> orqali qayta ishlanadi. Bu oddiy <span class="mono">|f1 - f2|</span> dan farqli ravishda, <strong>semantik jihatdan muhim farqlarni</strong> kuchaytirib, shovqinni kamaytiradi. An'anaviy usullarda faqat oddiy ayirish ishlatiladi.</p>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div style="background:var(--bg-deep);border:1px solid var(--border);border-radius:var(--radius);padding:1.5rem;">
+                <h6 style="color:var(--accent2);font-weight:600;"><i class="fas fa-4 me-2"></i>Multi-task learning (ikki head)</h6>
+                <p style="color:var(--text-dim);font-size:0.9rem;margin-bottom:0;">Model <strong>bir vaqtda ikki vazifani</strong> bajaradi: segmentatsiya (3 sinf) va change detection (binary). Bu <strong>multi-task learning</strong> yondashuvi bo'lib, ikki vazifa bir-birini kuchaytiradi — segmentatsiya o'zgarish turlarini, change detection esa segmentatsiya chegaralarini aniqroq qiladi. Ko'pgina mavjud modellar faqat bittasini bajaradi.</p>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div style="background:var(--bg-deep);border:1px solid var(--border);border-radius:var(--radius);padding:1.5rem;">
+                <h6 style="color:var(--accent2);font-weight:600;"><i class="fas fa-5 me-2"></i>Residual skip connections</h6>
+                <p style="color:var(--text-dim);font-size:0.9rem;margin-bottom:0;">Har bir ConvBlock da <strong>residual connection</strong> mavjud (<span class="mono">output = CBAM(conv(x)) + shortcut(x)</span>). Bu gradient oqimini yaxshilaydi va chuqur tarmoqni barqaror o'qitish imkonini beradi. An'anaviy U-Net da residual yo'q — faqat skip connections bor.</p>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div style="background:var(--bg-deep);border:1px solid var(--border);border-radius:var(--radius);padding:1.5rem;">
+                <h6 style="color:var(--accent2);font-weight:600;"><i class="fas fa-6 me-2"></i>CosineAnnealing + Weighted Loss</h6>
+                <p style="color:var(--text-dim);font-size:0.9rem;margin-bottom:0;"><strong>CosineAnnealingWarmRestarts</strong> scheduler har 20 epochda learning rate ni qayta boshlaydi — bu model lokal minimumdan chiqishiga yordam beradi. <strong>Weighted CrossEntropy</strong> da urban sinfiga 1.5×, change sinfiga 2.5× og'irlik berildi — bu sinf nomutanosibligini kompensatsiya qiladi.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ARXITEKTURA -->
+<div class="card-dark mb-4">
+    <h4 style="font-weight:700;"><i class="fas fa-sitemap me-2" style="color:var(--accent);"></i>Model arxitekturasi</h4>
+    <div class="glow-line"></div>
+    <div class="row g-4 mt-2">
+        <div class="col-md-6">
+            <div style="background:var(--bg-deep);border:1px solid var(--border);border-radius:var(--radius);padding:1.5rem;">
+                <h6 style="color:var(--accent);font-weight:600;">Encoder (Siqish yo'li)</h6>
+                <div style="color:var(--text-dim);font-size:0.9rem;">
+                    <p class="mb-1"><span class="mono" style="color:var(--text);">Input:</span> 6 kanal × 256 × 256</p>
+                    <p class="mb-1"><span class="mono" style="color:var(--text);">Enc1:</span> 6 → 48 + CBAM + Residual → MaxPool(128²)</p>
+                    <p class="mb-1"><span class="mono" style="color:var(--text);">Enc2:</span> 48 → 96 + CBAM + Residual → MaxPool(64²)</p>
+                    <p class="mb-1"><span class="mono" style="color:var(--text);">Enc3:</span> 96 → 192 + CBAM + Residual → MaxPool(32²)</p>
+                    <p class="mb-0"><span class="mono" style="color:var(--text);">Enc4:</span> 192 → 384 + CBAM + Residual → MaxPool(16²)</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div style="background:var(--bg-deep);border:1px solid var(--border);border-radius:var(--radius);padding:1.5rem;">
+                <h6 style="color:var(--accent2);font-weight:600;">Decoder (Kengaytirish yo'li)</h6>
+                <div style="color:var(--text-dim);font-size:0.9rem;">
+                    <p class="mb-1"><span class="mono" style="color:var(--text);">Bottleneck:</span> 384 → 768 + Diff Attention</p>
+                    <p class="mb-1"><span class="mono" style="color:var(--text);">Dec4:</span> 768+768(skip) → 192</p>
+                    <p class="mb-1"><span class="mono" style="color:var(--text);">Dec3:</span> 192+384(skip) → 96</p>
+                    <p class="mb-1"><span class="mono" style="color:var(--text);">Dec2:</span> 96+192(skip) → 48</p>
+                    <p class="mb-0"><span class="mono" style="color:var(--text);">Dec1:</span> 48+96(skip) → 24 → <strong>2 Head</strong></p>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="highlight-box mt-3">
+        <p class="mb-1"><strong>Seg Head:</strong> Conv3×3 → BN → ReLU → Conv1×1 → 3 sinf (BG, Vegetatsiya, Urban)</p>
+        <p class="mb-0"><strong>Change Head:</strong> Conv3×3 → BN → ReLU → Dropout → Conv3×3 → BN → ReLU → Conv1×1 → 2 sinf (No Change, Change)</p>
+    </div>
+</div>
+
+<!-- Model Stats -->
+<div class="stat-grid mb-4">
+    <div class="stat-item">
+        <div class="stat-value" style="color:var(--accent);font-size:1.3rem;">16,858,663</div>
+        <div class="stat-label">Parametrlar soni</div>
+    </div>
+    <div class="stat-item">
+        <div class="stat-value" style="color:var(--accent2);font-size:1.3rem;">120</div>
+        <div class="stat-label">Epoch</div>
+    </div>
+    <div class="stat-item">
+        <div class="stat-value" style="color:var(--green);font-size:1.3rem;">3e-4</div>
+        <div class="stat-label">Learning rate</div>
+    </div>
+    <div class="stat-item">
+        <div class="stat-value" style="color:var(--yellow);font-size:1.3rem;">AdamW</div>
+        <div class="stat-label">Optimizer</div>
+    </div>
+</div>
+
+<!-- Training Results -->
+<div class="card-dark mb-4">
+    <h4 style="font-weight:700;"><i class="fas fa-chart-line me-2" style="color:var(--green);"></i>O'qitish natijalari</h4>
+    <div class="glow-line"></div>
+    <div class="row g-4 mt-2">
+        <div class="col-md-6">
+            <h6 style="color:var(--accent);font-weight:600;margin-bottom:1rem;">Change Detection</h6>
+            <table style="width:100%;font-size:0.9rem;">
+                <tr style="border-bottom:1px solid var(--border);"><td class="py-2" style="color:var(--text-dim);">F1 Score</td><td class="py-2 text-end mono" style="font-weight:600;color:var(--green);">0.786</td></tr>
+                <tr style="border-bottom:1px solid var(--border);"><td class="py-2" style="color:var(--text-dim);">IoU</td><td class="py-2 text-end mono" style="font-weight:600;">0.648</td></tr>
+                <tr style="border-bottom:1px solid var(--border);"><td class="py-2" style="color:var(--text-dim);">Precision</td><td class="py-2 text-end mono" style="font-weight:600;">0.717</td></tr>
+                <tr style="border-bottom:1px solid var(--border);"><td class="py-2" style="color:var(--text-dim);">Recall</td><td class="py-2 text-end mono" style="font-weight:600;">0.869</td></tr>
+                <tr style="border-bottom:1px solid var(--border);"><td class="py-2" style="color:var(--text-dim);">Cohen's Kappa</td><td class="py-2 text-end mono" style="font-weight:600;">0.708</td></tr>
+                <tr><td class="py-2" style="color:var(--text-dim);">ROC-AUC</td><td class="py-2 text-end mono" style="font-weight:600;color:var(--green);">0.957</td></tr>
+            </table>
+        </div>
+        <div class="col-md-6">
+            <h6 style="color:var(--accent2);font-weight:600;margin-bottom:1rem;">Segmentation (per-class)</h6>
+            <table style="width:100%;font-size:0.9rem;">
+                <tr style="border-bottom:1px solid var(--border);"><td class="py-2" style="color:var(--text-dim);">Background IoU / F1</td><td class="py-2 text-end mono" style="font-weight:600;">0.626 / 0.770</td></tr>
+                <tr style="border-bottom:1px solid var(--border);"><td class="py-2" style="color:var(--text-dim);">Vegetation IoU / F1</td><td class="py-2 text-end mono" style="font-weight:600;color:var(--green);">0.876 / 0.934</td></tr>
+                <tr style="border-bottom:1px solid var(--border);"><td class="py-2" style="color:var(--text-dim);">Urban IoU / F1</td><td class="py-2 text-end mono" style="font-weight:600;color:var(--green);">0.922 / 0.959</td></tr>
+                <tr><td class="py-2" style="color:var(--text-dim);"><strong>mIoU</strong></td><td class="py-2 text-end mono" style="font-weight:700;color:var(--accent);">0.808</td></tr>
+            </table>
+        </div>
+    </div>
+    <div class="success-box mt-3">
+        <p class="mb-1" style="font-size:0.9rem;"><i class="fas fa-check-circle me-2" style="color:var(--green);"></i><strong>Recall = 0.869</strong> — haqiqiy o'zgarishlarning 87% topildi</p>
+        <p class="mb-1" style="font-size:0.9rem;"><i class="fas fa-check-circle me-2" style="color:var(--green);"></i><strong>Kappa = 0.708</strong> — "Substantial Agreement" (Cohen's Kappa bo'yicha)</p>
+        <p class="mb-0" style="font-size:0.9rem;"><i class="fas fa-check-circle me-2" style="color:var(--green);"></i><strong>Overfitting yo'q</strong> — train va validation loss parallel tushgan, stabil konvergentsiya</p>
+    </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- 2.4-JADVAL: Turli usullarning eksperimental natijalari -->
+<!-- ============================================================ -->
+<div class="card-dark mb-4" style="border:1px solid rgba(6,182,212,0.3);box-shadow:0 0 20px rgba(6,182,212,0.08);">
+    <h4 style="font-weight:700;"><i class="fas fa-table me-2" style="color:var(--accent);"></i>2.4-jadval. Turli usullarning eksperimental natijalari solishtirmasi</h4>
+    <div class="glow-line"></div>
+    <p style="color:var(--text-dim);margin-bottom:1.5rem;">Quyidagi jadvalda turli change detection usullarining natijalari solishtirilgan. Bizning Siamese U-Net + CBAM modeli Toshkent datasetida eng yuqori mIoU va Kappa ko'rsatkichlarini qayd etdi.</p>
+    
+    <div style="overflow-x:auto;">
+        <table style="width:100%;border-collapse:separate;border-spacing:0;font-size:0.88rem;">
+            <thead>
+                <tr style="background:rgba(6,182,212,0.06);">
+                    <th style="padding:0.85rem 1rem;text-align:left;color:var(--accent);font-weight:700;border-bottom:2px solid var(--accent);font-size:0.78rem;text-transform:uppercase;letter-spacing:0.5px;">Usul</th>
+                    <th style="padding:0.85rem 1rem;text-align:center;color:var(--accent);font-weight:700;border-bottom:2px solid var(--accent);font-size:0.78rem;text-transform:uppercase;letter-spacing:0.5px;">OA (%)</th>
+                    <th style="padding:0.85rem 1rem;text-align:center;color:var(--accent);font-weight:700;border-bottom:2px solid var(--accent);font-size:0.78rem;text-transform:uppercase;letter-spacing:0.5px;">F1-baho</th>
+                    <th style="padding:0.85rem 1rem;text-align:center;color:var(--accent);font-weight:700;border-bottom:2px solid var(--accent);font-size:0.78rem;text-transform:uppercase;letter-spacing:0.5px;">IoU/mIoU</th>
+                    <th style="padding:0.85rem 1rem;text-align:center;color:var(--accent);font-weight:700;border-bottom:2px solid var(--accent);font-size:0.78rem;text-transform:uppercase;letter-spacing:0.5px;">Kappa</th>
+                    <th style="padding:0.85rem 1rem;text-align:center;color:var(--accent);font-weight:700;border-bottom:2px solid var(--accent);font-size:0.78rem;text-transform:uppercase;letter-spacing:0.5px;">Dataset</th>
+                    <th style="padding:0.85rem 1rem;text-align:center;color:var(--accent);font-weight:700;border-bottom:2px solid var(--accent);font-size:0.78rem;text-transform:uppercase;letter-spacing:0.5px;">Manba</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr style="border-bottom:1px solid rgba(30,41,59,0.5);">
+                    <td style="padding:0.75rem 1rem;color:var(--text-dim);">Tasvir farqlash (ID)</td>
+                    <td style="padding:0.75rem 1rem;text-align:center;"><span class="mono" style="color:var(--text);">67.25</span></td>
+                    <td style="padding:0.75rem 1rem;text-align:center;color:var(--text-muted);">–</td>
+                    <td style="padding:0.75rem 1rem;text-align:center;color:var(--text-muted);">–</td>
+                    <td style="padding:0.75rem 1rem;text-align:center;color:var(--text-muted);">–</td>
+                    <td style="padding:0.75rem 1rem;text-align:center;color:var(--text-dim);">Toshkent</td>
+                    <td style="padding:0.75rem 1rem;text-align:center;color:var(--text-muted);">[25]</td>
+                </tr>
+                <tr style="border-bottom:1px solid rgba(30,41,59,0.5);">
+                    <td style="padding:0.75rem 1rem;color:var(--text-dim);">CVA</td>
+                    <td style="padding:0.75rem 1rem;text-align:center;"><span class="mono" style="color:var(--text);">73.35</span></td>
+                    <td style="padding:0.75rem 1rem;text-align:center;"><span class="mono" style="color:var(--text);">0.158</span></td>
+                    <td style="padding:0.75rem 1rem;text-align:center;color:var(--text-muted);">–</td>
+                    <td style="padding:0.75rem 1rem;text-align:center;color:var(--text-muted);">–</td>
+                    <td style="padding:0.75rem 1rem;text-align:center;color:var(--text-dim);">Toshkent</td>
+                    <td style="padding:0.75rem 1rem;text-align:center;color:var(--text-muted);">[25]</td>
+                </tr>
+                <tr style="border-bottom:1px solid rgba(30,41,59,0.5);">
+                    <td style="padding:0.75rem 1rem;color:var(--text-dim);">U-Net (standart)</td>
+                    <td style="padding:0.75rem 1rem;text-align:center;"><span class="mono" style="color:var(--text);">89.29</span></td>
+                    <td style="padding:0.75rem 1rem;text-align:center;"><span class="mono" style="color:var(--text);">0.778</span></td>
+                    <td style="padding:0.75rem 1rem;text-align:center;color:var(--text-muted);">–</td>
+                    <td style="padding:0.75rem 1rem;text-align:center;color:var(--text-muted);">–</td>
+                    <td style="padding:0.75rem 1rem;text-align:center;color:var(--text-dim);">Toshkent</td>
+                    <td style="padding:0.75rem 1rem;text-align:center;color:var(--text-muted);">[25]</td>
+                </tr>
+                <tr style="border-bottom:1px solid rgba(30,41,59,0.5);">
+                    <td style="padding:0.75rem 1rem;color:var(--text-dim);">DeepLabv3+</td>
+                    <td style="padding:0.75rem 1rem;text-align:center;"><span class="mono" style="color:var(--text);">97.58</span></td>
+                    <td style="padding:0.75rem 1rem;text-align:center;"><span class="mono" style="color:var(--text);">0.749</span></td>
+                    <td style="padding:0.75rem 1rem;text-align:center;"><span class="mono" style="color:var(--text);">0.599</span></td>
+                    <td style="padding:0.75rem 1rem;text-align:center;color:var(--text-muted);">–</td>
+                    <td style="padding:0.75rem 1rem;text-align:center;color:var(--text-dim);">LEVIR-CD</td>
+                    <td style="padding:0.75rem 1rem;text-align:center;color:var(--text-muted);">[24]</td>
+                </tr>
+                <tr style="border-bottom:1px solid rgba(30,41,59,0.5);">
+                    <td style="padding:0.75rem 1rem;color:var(--text-dim);">ChangeFormer</td>
+                    <td style="padding:0.75rem 1rem;text-align:center;color:var(--text-muted);">–</td>
+                    <td style="padding:0.75rem 1rem;text-align:center;"><span class="mono" style="color:var(--text);">0.904</span></td>
+                    <td style="padding:0.75rem 1rem;text-align:center;"><span class="mono" style="color:var(--text);">0.825</span></td>
+                    <td style="padding:0.75rem 1rem;text-align:center;color:var(--text-muted);">–</td>
+                    <td style="padding:0.75rem 1rem;text-align:center;color:var(--text-dim);">LEVIR-CD</td>
+                    <td style="padding:0.75rem 1rem;text-align:center;color:var(--text-muted);">[22]</td>
+                </tr>
+                <tr style="border-bottom:1px solid rgba(30,41,59,0.5);">
+                    <td style="padding:0.75rem 1rem;color:var(--text-dim);">BIT</td>
+                    <td style="padding:0.75rem 1rem;text-align:center;color:var(--text-muted);">–</td>
+                    <td style="padding:0.75rem 1rem;text-align:center;"><span class="mono" style="color:var(--text);">0.891</span></td>
+                    <td style="padding:0.75rem 1rem;text-align:center;"><span class="mono" style="color:var(--text);">0.804</span></td>
+                    <td style="padding:0.75rem 1rem;text-align:center;color:var(--text-muted);">–</td>
+                    <td style="padding:0.75rem 1rem;text-align:center;color:var(--text-dim);">LEVIR-CD</td>
+                    <td style="padding:0.75rem 1rem;text-align:center;color:var(--text-muted);">[21]</td>
+                </tr>
+                <!-- HIGHLIGHTED ROW: Our model -->
+                <tr style="background:linear-gradient(90deg,rgba(6,182,212,0.08),rgba(139,92,246,0.08));border:1px solid rgba(6,182,212,0.3);border-radius:8px;">
+                    <td style="padding:0.85rem 1rem;font-weight:700;color:var(--accent);">
+                        <i class="fas fa-star me-1" style="color:var(--gold);font-size:0.7rem;"></i>
+                        Siamese U-Net + CBAM
+                    </td>
+                    <td style="padding:0.85rem 1rem;text-align:center;"><span class="mono" style="font-weight:800;color:var(--accent);">88.46</span></td>
+                    <td style="padding:0.85rem 1rem;text-align:center;"><span class="mono" style="font-weight:800;color:var(--green);">0.786</span></td>
+                    <td style="padding:0.85rem 1rem;text-align:center;"><span class="mono" style="font-weight:800;color:var(--green);">0.808</span></td>
+                    <td style="padding:0.85rem 1rem;text-align:center;"><span class="mono" style="font-weight:800;color:var(--green);">0.708</span></td>
+                    <td style="padding:0.85rem 1rem;text-align:center;font-weight:600;color:var(--accent);">Toshkent</td>
+                    <td style="padding:0.85rem 1rem;text-align:center;font-weight:600;color:var(--accent);">Mazkur ish</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    
+    <div class="highlight-box mt-3">
+        <p class="mb-1" style="font-size:0.88rem;color:var(--text-dim);">
+            <i class="fas fa-info-circle me-1" style="color:var(--accent);"></i>
+            <strong>Izoh:</strong> ChangeFormer va BIT modellari LEVIR-CD datasetida sinab ko'rilgan bo'lib, to'g'ridan-to'g'ri solishtirish qiyin — chunki datasetlar turli xususiyatlarga ega. Bizning model <strong>Toshkent</strong> datasetida eng yuqori mIoU (0.808) va yagona Kappa ko'rsatkichini (0.708) qayd etdi.
+        </p>
+    </div>
+</div>
+
+<!-- O'zgarish turlari -->
+<div class="card-dark mb-4">
+    <h4 style="font-weight:700;"><i class="fas fa-exchange-alt me-2" style="color:var(--yellow);"></i>Aniqlanadigan o'zgarish turlari (6 tur)</h4>
+    <div class="glow-line"></div>
+    <p style="color:var(--text-dim);margin-bottom:1rem;">
+        Segmentatsiya natijalari asosida, model aniqlagan o'zgarishlar 6 turga klassifikatsiya qilinadi:
+    </p>
+    <div class="row g-3">
+        <div class="col-md-6">
+            <p class="mb-2"><span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:rgb(255,0,0);margin-right:8px;vertical-align:middle;"></span> <strong>Vegetatsiya → Urban</strong> <span style="color:var(--text-muted);">— eng muhim: shaharlashtirish jarayoni</span></p>
+            <p class="mb-2"><span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:rgb(0,180,0);margin-right:8px;vertical-align:middle;"></span> <strong>Urban → Vegetatsiya</strong> <span style="color:var(--text-muted);">— yashillash, parklar yaratilishi</span></p>
+            <p class="mb-2"><span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:rgb(255,200,0);margin-right:8px;vertical-align:middle;"></span> <strong>Background → Urban</strong> <span style="color:var(--text-muted);">— bo'sh yerlarga qurilish</span></p>
+        </div>
+        <div class="col-md-6">
+            <p class="mb-2"><span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:rgb(100,255,100);margin-right:8px;vertical-align:middle;"></span> <strong>Background → Vegetatsiya</strong> <span style="color:var(--text-muted);">— ekin ekilishi, ko'kalamzorlashtirish</span></p>
+            <p class="mb-2"><span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:rgb(255,100,200);margin-right:8px;vertical-align:middle;"></span> <strong>Vegetatsiya → Background</strong> <span style="color:var(--text-muted);">— daraxtlar kesilishi, qurg'oqchilik</span></p>
+            <p class="mb-2"><span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:rgb(150,150,150);margin-right:8px;vertical-align:middle;"></span> <strong>Urban → Background</strong> <span style="color:var(--text-muted);">— buzilish, vayronalar</span></p>
+        </div>
+    </div>
+</div>
+
+<!-- Training config -->
+<div class="card-dark mb-4">
+    <h4 style="font-weight:700;"><i class="fas fa-cogs me-2" style="color:var(--accent);"></i>O'qitish konfiguratsiyasi</h4>
+    <div class="glow-line"></div>
+    <div class="row g-3">
+        <div class="col-md-6">
+            <div style="color:var(--text-dim);font-size:0.9rem;">
+                <p class="mb-2"><strong>Optimizer:</strong> AdamW (weight_decay=0.01)</p>
+                <p class="mb-2"><strong>Scheduler:</strong> CosineAnnealingWarmRestarts (T₀=20, T_mult=2)</p>
+                <p class="mb-2"><strong>Loss:</strong> Weighted CrossEntropy + Dice Loss</p>
+                <p class="mb-2"><strong>Mixed Precision:</strong> AMP (Automatic Mixed Precision) — 2× tezroq trening</p>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div style="color:var(--text-dim);font-size:0.9rem;">
+                <p class="mb-2"><strong>Seg weights:</strong> [0.3, 1.0, 1.5] (BG, Veg, Urban)</p>
+                <p class="mb-2"><strong>Change weights:</strong> [1.0, 2.5] (No Change, Change)</p>
+                <p class="mb-2"><strong>Dropout:</strong> 0.25 (encoder 0.125, decoder 0.25)</p>
+                <p class="mb-2"><strong>Augmentation:</strong> Flip, Rotate, Color Jitter, Gaussian Blur</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="text-center mt-4">
+    <a href="{% url 'analysis' %}" class="btn-glow"><i class="fas fa-rocket me-2"></i> Modelni sinab ko'ring</a>
+</div>
+{% endblock %}
