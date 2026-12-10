@@ -74,6 +74,6 @@
 ---
 
 ## 👨‍💻 Author
-**Humoyun Saydullayev**  
+**Khumoyun Saydullayev**  
 Master's Degree Research Project (MDI) - KIUT  
 GitHub: [@HumoyunSaydullayev](https://github.com/HumoyunSaydullayev)
