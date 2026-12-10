@@ -49,7 +49,7 @@
 
 1. Clone this repository:
    ```bash
-   git clone https://github.com/HumoyunSaydullayev/GeoDetection-AI-Platform.git
+   git clone https://github.com/KhumoyunSaydullayev/GeoDetection-AI-Platform.git
    cd GeoDetection-AI-Platform
    ```
 2. Create and activate a Python virtual environment:
@@ -76,4 +76,4 @@
 ## 👨‍💻 Author
 **Khumoyun Saydullayev**  
 Master's Degree Research Project (MDI) - KIUT  
-GitHub: [@HumoyunSaydullayev](https://github.com/HumoyunSaydullayev)
+GitHub: [@KhumoyunSaydullayev](https://github.com/KhumoyunSaydullayev)
